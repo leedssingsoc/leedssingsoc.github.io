@@ -1057,17 +1057,25 @@ dialog.flyer.multi .fl-nav{display:grid}
           </div>
         </article>
 
-        <article class="card feature" id="btdg" style="grid-template-columns:1fr" data-until="2027-01-04" data-keep-open data-closes="2027-01-04T09:00:00Z" data-closed-text="Applications have closed.">
+        <article class="card feature" id="btdg" data-until="2027-01-04" data-pages="btdg-hook.jpg|btdg-learn.jpg|btdg-journey.jpg|btdg-apply.jpg" data-keep-open data-closes="2027-01-04T09:00:00Z" data-closed-text="Applications have closed.">
+          <img src="btdg-poster.jpg" alt="Bridging the Dialogue Gap: a six-month fellowship for students in England (over 18 years old). Logos of Yad Fellowship, Cumberland Lodge, NUS Charity and the Department for Education.">
           <div class="fbody">
             <div class="chips"><span class="chip hot">Closes Mon 4 Jan, 9am</span><span class="chip">Free · England</span></div>
             <h3 class="ftitle">Bridging the Dialogue Gap fellowship</h3>
             <p>NUS asked us to share this one. A free six-month fellowship for students in England, bringing people together across faith, belief, cultural and political divides to learn how to disagree better.</p>
             <dl class="facts">
-              <div><dt>When</dt><dd>January to July 2027: about 2 activities a month, including two residentials at Cumberland Lodge, Windsor</dd></div>
+              <div><dt>When</dt><dd>January to July 2027, mostly Wednesday daytimes and Monday evenings, with two residentials at Cumberland Lodge, Windsor</dd></div>
               <div><dt>Who</dt><dd>University students aged 18+ studying in England, of all backgrounds, beliefs and political views</dd></div>
               <div><dt>Price</dt><dd>Free</dd></div>
             </dl>
-            <details class="more"><summary>What you'll get out of it</summary>
+            <details class="more"><summary>Timeline and what you'll get out of it</summary>
+              <ul class="prog">
+                <li><b>31 Jan – 2 Feb</b> Residential 1 (in person)</li>
+                <li><b>Feb – Apr</b> Three in-person training days</li>
+                <li><b>Mar – Jul</b> Monthly online skills workshops</li>
+                <li><b>23 – 25 May</b> Residential 2 (in person)</li>
+                <li><b>Jun – Jul</b> Online design lab and celebration</li>
+              </ul>
               <ul class="prog">
                 <li><b>Skills</b> Communication and active listening, leadership, conflict resolution, public speaking and facilitation</li>
                 <li><b>People</b> A network of students from across the country, and friends from different backgrounds</li>
@@ -2173,6 +2181,7 @@ dialog.flyer.multi .fl-nav{display:grid}
    the night-mode choice and the Chope best score (this browser only). */
 (function () {
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const root = document.documentElement;  // used by the flyer, album sheet and game dialogs (no-scroll while open)
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const count = n => { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: n, event: true }); };
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
