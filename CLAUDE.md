@@ -105,6 +105,13 @@ Every event promo video gets the same treatment as the Monsta Obsession one:
   Live countdown in a caption (Jarryl, 6 Nov 2026): write `{countdown:<event card id>|⏳ Only %s to go ...|<line once it
   has started>}` in the .vtt; it shows the same live countdown as that card's chip (minus seconds) and swaps to the
   second line at the start time. Every upcoming event's promo should end on one.
+- CAPTIONS MUST EXPIRE BY THEMSELVES (Jarryl, 22 Dec 2026: "do that for all future events so I don't have to keep reminding").
+  Never hard-code a ticket push, price, "tonight", "sign up" or "next event" line. In every new promo's .vtt use:
+  `{countdown:<card id>|⏳ Only %s to go ...|<line while it's on>}`: afterwards it turns into "Missed it? Follow @leedssingsoc for
+  the next one 🎟" (optional 4th part = own wording), and
+  `{event:<card id>|<line while on sale>|<line afterwards, or empty>}` for prices, releases and sign-up lines.
+  Under a video: `<p class="vid-cap hand" data-event="<card id>" data-over="<afterwards>">...</p>`. States come from the event
+  card's date/time (`eventState` in the script). This replaces the older "swap by hand" notes above.
 - A "Get tickets →" link outside the event card (e.g. under a gallery video) needs `data-tickets-for="<card id>"`;
   it disappears automatically when that event's ticket sales close (at the start) and stays gone afterwards.
 

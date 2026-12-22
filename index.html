@@ -1669,6 +1669,22 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
       if (card && !t.closed && !card.hasAttribute('data-keep-open') && Date.now() >= t.start) { t.closed = true; closeTickets(card); }
     });
   }
+  // Where an event is up to: 'sale' (tickets open), 'closed' (sales closed, not started), 'on' (happening now) or 'over'.
+  // Used by the video captions; a card that has been removed counts as over.
+  const OVER_LINE = 'Missed it? Follow @leedssingsoc for the next one 🎟';
+  function eventState(id){
+    const card = document.getElementById(id), t = card && timers.find(x => card.contains(x.el)), now = Date.now();
+    if (!t || now >= t.end) return 'over';
+    if (now >= t.start) return 'on';
+    return card.querySelector('.ctas-left a') ? 'sale' : 'closed';
+  }
+  // Text under a video: <p data-event="<card id>" data-over="wording afterwards">wording while on sale</p> (no data-over = it goes).
+  function swapEventText(){
+    document.querySelectorAll('[data-event]').forEach(el => {
+      if (el.dataset.swapped || eventState(el.dataset.event) === 'sale') return;
+      el.dataset.swapped = '1'; if (el.dataset.over) el.textContent = el.dataset.over; else el.hidden = true;
+    });
+  }
   // Links elsewhere on the page (e.g. "Get tickets →" under a gallery video) disappear once that event's sales close.
   function hideClosedLinks(){
     document.querySelectorAll('[data-tickets-for]').forEach(a => {
@@ -1676,8 +1692,8 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
       a.hidden = !card || card.hidden || !card.querySelector('.ctas-left a');
     });
   }
-  checkSales(); hideClosedLinks();
-  setInterval(() => { checkSales(); hideClosedLinks(); }, 30000);
+  checkSales(); hideClosedLinks(); swapEventText();
+  setInterval(() => { checkSales(); hideClosedLinks(); swapEventText(); }, 30000);
 
   // From the day after an event (and only once it has ended, for nights that run past midnight),
   // move it from "Coming up" to "Already happened". Re-checked every minute for pages left open.
@@ -1854,15 +1870,20 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
       items = cues.map(c => { const li = document.createElement('li'); li.dataset.text = c.text; list.appendChild(li); return li; });
       fill(); setInterval(fill, 1000); show();
     }).catch(() => {});
-    // "{countdown:<card id>|<line with %s>|<line once it has started>}" in a caption shows that event's live
-    // countdown in the line, the same as its card's chip (e.g. "30d 05h 12m"), then the second line once it starts.
+    // Captions follow their event by themselves, so nothing promotes an event that has passed:
+    //   {countdown:<card id>|<line with %s>|<line while it's on>|<optional line once it's over>}
+    //     live countdown -> "see you there" if sales closed early -> the "it's on" line -> OVER_LINE (or your own) afterwards.
+    //   {event:<card id>|<line while tickets are on sale>|<line afterwards; empty = the line disappears>}
     function fill() {
       items.forEach(li => {
-        li.textContent = li.dataset.text.replace(/\{countdown:([\w-]+)\|([^|}]*)\|([^}]*)\}/g, (_, id, during, after) => {
-          const chip = document.querySelector('#' + id + ' [data-cd]');
-          const t = chip ? chip.textContent.replace(/^(Starts|Opens) in /, '') : '';
-          return /^\d/.test(t) ? during.replace('%s', t.replace(/ \d+s$/, '').replace(/^00h /, '')) : after;
-        });
+        li.textContent = li.dataset.text.replace(/\{countdown:([\w-]+)\|([^|}]*)\|([^|}]*)(?:\|([^}]*))?\}/g, (_, id, during, on, over) => {
+          const st = eventState(id);
+          if (st === 'over') return over || OVER_LINE;
+          if (st === 'on') return on;
+          const t = document.querySelector('#' + id + ' [data-cd]').textContent.replace(/^(Starts|Opens) in /, '').replace(/ \d+s$/, '').replace(/^00h /, '');
+          return (st === 'closed' ? '⏳ %s to go. See you there! 🎉' : during).replace('%s', t);
+        }).replace(/\{event:([\w-]+)\|([^|}]*)\|([^}]*)\}/g, (_, id, sale, after) => eventState(id) === 'sale' ? sale : after);
+        li.hidden = !li.textContent.trim();
       });
     }
     function show() {
