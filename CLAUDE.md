@@ -186,6 +186,18 @@ committee cards and sponsors the usual way:
 - Committee: quote and fun facts behind "More about <name>".
 - Sponsors: filter chips Food / Drinks / Nightlife, assigned from each sponsor's name and type line.
 
+## Design pass (Jarryl, 22 Dec 2026; all 3 batches approved)
+Done with the skills in `.claude/skills/` (see its README). Keep these when editing:
+- NO small uppercase labels above headings; headings stand alone.
+- Icons are drawn, not emoji: `<svg class="ic"><use href="#i-NAME"/></svg>`, symbols at the top of <body> (bowl, cup, moon, list,
+  map, chat, stool, cal). Emoji stay fine in captions, the quiz and Singlish-ify.
+- Page weight: after adding an album or a past-event row run `python tools/make_covers.py` (small copies in covers/). Past rows use
+  `src="covers/sm-<poster>"`. An album can set its own cover with `data-cover="file.jpg"`. Images need `loading="lazy"` + width/height;
+  past event cards carry `hidden`. Hero prints have a blank src that the daily script fills. Reel photos load only near the screen.
+- "Next social" line (`#nosocial`) shows by itself when no SingSoc event is listed, and hides when one is added.
+- Small red text uses var(--red-ink); hover effects go inside `@media (hover:hover) and (pointer:fine)`; pop-ups close in .16s.
+- Partners are one per line on phones (logo beside the deal).
+
 ## Play section (Jarryl, 26 Nov 2026)
 `#play` (between Gallery and Committee, "Play" in the menu) holds little games as tiles. Live: "Which hawker dish are you?"
 quiz (`dialog#quiz`, script before GoatCounter): 5 questions, 10 dishes (scores per answer in `Q`, results in `D`; ties random,
