@@ -219,6 +219,8 @@ CSS block "2026 look" at the end of <style>. To undo it all, revert that one com
 - Liquid glass ONLY where something passes underneath: the menu, the phone bottom bar, captions on gallery photos. Not on plain cards.
 - Giant type = the join headline "Come makan with us." across the column on laptops, whole. The extra "SINGSOC" word was removed (Jarryl, 25 Dec 2026: out of place, too big, cut off).
 - Soft 3D: the three game pictures are drawn SVGs (laksa bowl, "lah!" bubbles, stool with tissue packet). New game = same drawing style.
+- Tapping an album tile grows it into the album, closing shrinks it back (`grow()`, View Transitions; plain open/close in older browsers,
+  with reduced motion or when the tile is off screen). No more page-wide effects: the site has enough motion.
 - Phone bar shows only a full-width Join when no event is listed.
 
 ## Play section (Jarryl, 26 Nov 2026)

@@ -816,6 +816,13 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media (prefers-reduced-motion:reduce){.acover .ph{transition:none}.acover:hover .ph{transform:none}}
 @media (max-width:760px){.acover:not(.big) .t{font-size:14.5px}.acover:not(.big) .cap{left:6px;right:6px;bottom:6px;padding:8px 10px}}
 @media (max-width:760px){.acover:not(.big) .m > span:last-child{display:none}}  /* small captions on phones: title + date, so faces stay visible */
+/* A tapped album tile grows into its album and shrinks back on closing (grow() in the album script) */
+html.growing dialog.sheet,html.growing dialog.sheet::backdrop{animation:none!important;transition:none!important}
+.acover .cap{transition:opacity .2s ease-out}
+html.growing .acover[style*=view-transition-name] .cap{opacity:0;transition:none}
+html.growing::view-transition-group(album){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,1,.36,1);overflow:clip;border-radius:16px}
+html.growing::view-transition-old(album),html.growing::view-transition-new(album){height:100%;width:100%;object-fit:cover;object-position:50% 0;animation-duration:.24s;animation-timing-function:ease-out}
+html.growing::view-transition-old(root),html.growing::view-transition-new(root){animation-duration:.24s}
 /* Soft 3D pictures on the games */
 .ptile{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;padding:12px 12px 18px;border-radius:18px;align-items:start}
 .ptile > :not(.pt-art){padding-inline:8px}
@@ -2048,7 +2055,7 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     const id = a.getAttribute('href').slice(1); const el = id && document.getElementById(id);
     if (!el) return;
     if (a.dataset.album) return;
-    e.preventDefault(); if (sheet && sheet.open) closeSheet();
+    e.preventDefault(); if (sheet && sheet.open) closeSheet(true);
     jumpTo(el); history.replaceState(null, '', '#' + id);
     const m = $('.nav ul.open'); if (m) m.classList.remove('open');
   });
@@ -2078,7 +2085,7 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
       $('.ph', b).addEventListener('error', e => { e.target.removeAttribute('srcset'); e.target.src = cover; }, { once: true });  // no small copy yet: use the full photo
       b.dataset.cover = cover; if (al.hasAttribute('data-text')) b.dataset.text = '1';  // cover with writing on it: never cut its sides off
       if (al.dataset.pos) $('.ph', b).style.objectPosition = al.dataset.pos;  // which part of the cover to keep, e.g. data-pos="50% 90%"
-      b.addEventListener('click', () => openSheet(i));
+      b.addEventListener('click', () => grow(b, () => openSheet(i), true));
       grid.appendChild(b); store.appendChild(al); al.dataset.date = date;
     });
     // Bento: blocks that always close, so there is never a gap in the last row, for any number of albums.
@@ -2126,7 +2133,8 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     sheet.innerHTML = '<div class="sheet-top"><h3></h3><button class="sheet-x" type="button" aria-label="Close album">×</button></div><div class="sheet-body"></div>' +
       '<div class="sheet-nav"><button type="button" data-d="-1">← Newer album</button><button type="button" data-d="1">Older album →</button></div>';
     document.body.appendChild(sheet);
-    sheet.querySelector('.sheet-x').addEventListener('click', closeSheet);
+    sheet.querySelector('.sheet-x').addEventListener('click', () => closeSheet());
+    sheet.addEventListener('cancel', e => { if (e.target === sheet) { e.preventDefault(); closeSheet(); } });  // Esc / phone back
     sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
     sheet.addEventListener('close', () => { $$('video', sheet).forEach(v => v.pause()); setTimeout(() => { if (!sheet.open) putBack(); }, 200); document.documentElement.classList.remove('noscroll'); });
     $$('.sheet-nav button', sheet).forEach(b => b.addEventListener('click', () => openSheet(cur + +b.dataset.d)));
@@ -2147,7 +2155,27 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     if (!sheet.open) { sheet.showModal(); document.documentElement.classList.add('noscroll'); }
     if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'open-album-' + (al.dataset.date || i).toString().toLowerCase().replace(/\s+/g, '-'), event: true });
   }
-  function closeSheet() { if (sheet && sheet.open) sheet.close(); }
+  // Closing shrinks the album back into its tile; `now` skips that (e.g. when a link inside jumps elsewhere on the page).
+  function closeSheet(now) {
+    if (!sheet || !sheet.open) return;
+    const tile = $$('.albums .acover')[cur], r = tile && tile.getBoundingClientRect();
+    if (now || !r || r.bottom < 80 || r.top > innerHeight - 40) sheet.close(); else grow(tile, () => sheet.close(), false);
+  }
+  // The tapped tile grows into its album (View Transitions). Older browsers and reduced motion just open it as before.
+  let growId = 0;
+  function grow(tile, change, opening) {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return change();
+    const root = document.documentElement, from = opening ? tile : sheet, to = opening ? sheet : tile;
+    const id = ++growId;   // a newer open/close takes over, so an older one must not clean up after it
+    $$('.albums .acover').forEach(x => { x.style.viewTransitionName = ''; }); sheet.style.viewTransitionName = '';
+    root.classList.add('growing'); from.style.viewTransitionName = 'album';
+    let done = false; const run = () => { if (!done) { done = true; change(); } };
+    const end = () => { run(); if (id !== growId) return; tile.style.viewTransitionName = sheet.style.viewTransitionName = ''; root.classList.remove('growing'); };
+    try {
+      const vt = document.startViewTransition(() => { from.style.viewTransitionName = ''; run(); if (id === growId) to.style.viewTransitionName = 'album'; });
+      vt.ready.catch(() => {}); vt.finished.then(end, end);
+    } catch (e) { end(); }
+  }
 
   /* Next upcoming event (soonest visible card that isn't an "opens on" card). */
   const nextCard = () => $$('.events > article.card').find(c => !c.hidden && !c.hasAttribute('data-keep-open'));
