@@ -2821,7 +2821,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   const keyOf = li => { const i = $('img', li); return (i && i.getAttribute('src').match(/logo-([a-z]+)\./) || [])[1]; };
   const has3d = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
   let flyJs = null;
-  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=2'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
+  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=3'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('.sponsors .links a, .spmap .pop a'); if (!a || !/google\.com\/maps/.test(a.href) || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const li = a.closest('li') || $$(':scope > li', list).find(x => keyOf(x) === a.dataset.key), night = a.dataset.night && monstaNights()[+a.dataset.night], ll = night ? night.ll : li && GEO[keyOf(li)]; if (!ll || !has3d()) return;

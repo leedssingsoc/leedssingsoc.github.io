@@ -227,6 +227,10 @@ CSS block "2026 look" at the end of <style>. To undo it all, revert that one com
     automated reading, so we link to its live results for the route and date (Google Flights as backup). Never show a made-up "live" price.
   - Free, no keys, light use only: MapLibre (cdnjs), OpenFreeMap, FOSSGIS, Transitous (needs flythere.js open source = MIT line at its top, non-commercial, under
     720 trip searches a day, attribution kept), postcodes.io, `airports.json` (OurAirports). Any of them down = Google Maps link still works. Never store or log anyone's location.
+  - EVERY OPERATOR (Jarryl, 25 Dec 2026): each way lists the next departures with operator, times and price (3 or 4 first, "Show more", then "Later trains/coaches/buses").
+    `slowDirect` in the timetable search is what keeps slower operators (e.g. Northern) in the list. Airlines come from `air.json` (3,683 airports, direct, one change or
+    a feeder flight), rebuilt with `python tools/make_air.py`; foot-passenger ferries are the `BOATS` list. Ferries that only take cars stay out. Countries with no open
+    timetables show the road trip and name the main local operators (`LOCAL` in make_air.py). A trip uses about 1 to 37 timetable searches against the 720 a day limit.
   - Positions come from GEO, so a new sponsor needs its coordinates there.
 - Monsta pins on the partners map (Jarryl, 25 Dec 2026) come from the Monsta EVENT CARDS: next night = main red pin, or the latest one when they're all over; earlier
   venues get grey dated pins. A Monsta card at a new venue needs that venue's coordinates in `SPOTS` (keyed by the bold venue name). Keep past Monsta cards.

@@ -3,6 +3,7 @@
    Free services, no keys, light use only:
      MapLibre GL (cdnjs) + OpenFreeMap 3D map · FOSSGIS walking and driving routes (routing.openstreetmap.de)
      Transitous (transitous.org): real bus, tram, train, coach and metro times · postcodes.io: UK postcodes · airports.json (OurAirports, public domain)
+     air.json: which airlines link each airport to Leeds, from github.com/Jonty/airline-route-data (rebuild with tools/make_air.py, about twice a year)
    Times of trains and buses are real timetables. PRICES ARE ESTIMATES from the FARES rules below (sources checked 25 Dec 2026); flights are an
    estimate from distance. Always keep the words that say so. The visitor's position is asked for only when they tap, sent only to the route services
    and never stored. window.flyThere({ name, type, deals, logo, tint, ll:[lat,lon], maps }) opens it. */
@@ -86,9 +87,17 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
 .fly-opts button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:30px 1fr auto;gap:2px 11px;align-items:center;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;transition:scale .14s cubic-bezier(.23,1,.32,1)}
 .fly-opts button:active{scale:.98}
 .fly-opts svg{width:28px;height:28px;grid-row:1/3;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.fly-opts b{font-size:16px;line-height:1.2}.fly-opts em{font-style:normal;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fly-opts b{font-size:16px;line-height:1.2}.fly-opts em{text-align:right;font-style:normal;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fly-opts small{font-size:13.5px;line-height:1.35;color:var(--muted)}.fly-opts small+small{text-align:right;color:var(--ink);font-weight:700}
 @media (hover:hover) and (pointer:fine){.fly-opts button:hover{border-color:var(--ink)}}
+.fly-opts section{display:grid;gap:6px}.fly-opts section+section,.fly-opts section+.solo,.fly-opts .solo+section{margin-top:8px}
+.fly-opts h4{display:flex;align-items:center;gap:8px;margin:0;font:800 17px/1.2 var(--display)}.fly-opts h4 svg{width:24px;height:24px}
+.fly-opts .firms{text-align:left!important;white-space:normal!important;font-weight:400!important;color:var(--muted)!important}
+.fly-opts p{margin:4px 0 0;font-size:14px;font-weight:700}
+.fly-opts section button{grid-template-columns:1fr auto;padding:9px 12px}
+.fly-opts section b{font-variant-numeric:tabular-nums}.fly-opts i{font-style:normal;font-size:12.5px;font-weight:700;color:var(--red-ink);background:#FBE9EA;border-radius:6px;padding:2px 6px;margin-left:7px;white-space:nowrap}
+.fly-opts small+small{align-self:start;white-space:nowrap}
+.fly-opts section .more{display:block;text-align:center;font-weight:700;font-size:15px;border-style:dashed;min-height:44px}
 .fly-steps li small{display:block;color:var(--muted);font-size:13.5px}
 .fly-note{margin:10px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
 .fly-more{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px}.fly-more a{font-weight:700;font-size:14.5px;color:var(--red-ink)}
@@ -128,15 +137,16 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
   const fx = p => p.map(x => x.toFixed(5)).join(',');
   const osrm = async (kind, a, b, steps) => { const r = (await get(`https://routing.openstreetmap.de/routed-${kind}/route/v1/${kind === 'foot' ? 'foot' : 'driving'}/${fx(a)};${fx(b)}?overview=${steps ? 'full' : 'simplified'}&geometries=geojson&steps=${!!steps}`)).routes[0]; if (!r || r.geometry.coordinates.length < 2) throw 0; return r; };
   const cache = {};
-  const transit = (a, b, when, extra = '') => { const k = [fx(a), fx(b), Math.round(when / 3e5), extra].join(); return cache[k] || (cache[k] = get(`https://api.transitous.org/api/v5/plan?fromPlace=${a[1].toFixed(5)},${a[0].toFixed(5)}&toPlace=${b[1].toFixed(5)},${b[0].toFixed(5)}&numItineraries=4&time=${new Date(when).toISOString().slice(0, 19)}Z${extra}`).then(d => d.itineraries || []).catch(() => [])); };
+  const transit = (a, b, when, extra = '', n = 4) => { const k = [fx(a), fx(b), Math.round(when / 3e5), extra, n].join(); return cache[k] || (cache[k] = get(`https://api.transitous.org/api/v5/plan?fromPlace=${a[1].toFixed(5)},${a[0].toFixed(5)}&toPlace=${b[1].toFixed(5)},${b[0].toFixed(5)}&numItineraries=${n}&time=${new Date(when).toISOString().slice(0, 19)}Z${extra}`).then(d => (d.itineraries || []).filter(it => !it.legs.some(l => /AIRPLANE/.test(l.mode)))).catch(() => [])); };
   const KIND = m => /^WALK/.test(m) ? 'walk' : /FERRY/.test(m) ? 'boat' : /AIRPLANE/.test(m) ? 'plane' : /COACH/.test(m) ? 'coach' : /BUS/.test(m) ? 'bus' : /TRAM|FUNICULAR|AERIAL|CABLE/.test(m) ? 'tram' : /SUBWAY|METRO|SUBURBAN/.test(m) ? 'metro' : 'train';
   const NAME = { bus: 'Bus', coach: 'Coach', tram: 'Tram', metro: 'Metro', train: 'Train', boat: 'Ferry', plane: 'Flight' };
   const tidy = s => (x => /[a-z]/.test(x) ? x : x.toLowerCase().replace(/(^|[\s\-(/'])[a-z]/g, c => c.toUpperCase()))(String(s || '').replace(/\s*\((?=[^)]*(Coach|Bus|Stand|Stop)).*?\)/i, '').replace(/ (Rail|Underground|Railway) Station$/i, '').replace(/\s+/g, ' ').trim());
-  const clean = l => { const k = KIND(l.mode), no = (l.routeShortName || '').trim(), co = (l.agencyName || '').replace(/-gb$/i, '').trim();
+  const firm = l => { const c = (l.agencyName || '').replace(/-(gb|eu|[a-z]{2})$/i, '').replace(/\s*\(TfL\)/, '').trim(); return /eurostar/i.test((l.routeShortName || '') + c + l.mode.replace(/.*/, '')) || /-> ?[A-Z]{5}/.test(l.routeShortName || '') ? 'Eurostar' : /^SNCF/i.test(c) ? 'SNCF' : /^(DB|OEBB|\u00d6BB) /.test(c) ? c.slice(0, c.indexOf(' ')).replace('OEBB', '\u00d6BB') : /->/.test(c) ? '' : /[a-z]/.test(c) || c.length < 6 ? c : tidy(c); };
+  const clean = l => { const k = KIND(l.mode), no = (l.routeShortName || '').trim(), co = firm(l);
     if (k === 'bus' && no) return 'Bus ' + no; if (k === 'coach') return co ? co + ' coach' : 'Coach'; if (k === 'train') return /->/.test(co) || !co ? (/HIGHSPEED/.test(l.mode) && /eurostar/i.test(no) ? 'Eurostar' : 'Train') : /eurostar/i.test(no + co) ? 'Eurostar' : co + ' train'; return no && no.length < 14 ? no + ' ' + NAME[k].toLowerCase() : NAME[k]; };
   function legsOf(it, names) {
     const out = it.legs.map((l, i) => { const k = KIND(l.mode), g = l.legGeometry, pts = g && g.points ? thin(decode(g.points, g.precision || 6), 260) : [];
-      return { kind: k, name: k === 'walk' ? 'Walk' : clean(l), from: l.from.name === 'START' ? names[0] : tidy(l.from.name), to: l.to.name === 'END' ? names[1] : tidy(l.to.name), secs: l.duration, dep: +new Date(l.startTime), arr: +new Date(l.endTime), tz: l.from.tz, tz2: l.to.tz, m: l.distance, first: !i,
+      return { kind: k, name: k === 'walk' ? 'Walk' : clean(l), co: k === 'walk' ? '' : firm(l), no: (l.routeShortName || '').trim(), from: l.from.name === 'START' ? names[0] : tidy(l.from.name), to: l.to.name === 'END' ? names[1] : tidy(l.to.name), secs: l.duration, dep: +new Date(l.startTime), arr: +new Date(l.endTime), tz: l.from.tz, tz2: l.to.tz, m: l.distance, first: !i,
         pts: pts.length > 1 ? pts : [[l.from.lon, l.from.lat], [l.to.lon, l.to.lat]] }; });
     return out.filter((l, i) => l.kind !== 'walk' || i === out.length - 1 || (l.m || dist(l.pts[0], l.pts[l.pts.length - 1])) > 260);
   }
@@ -165,66 +175,105 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
   }
   const taxi = m => { const x = 3.6 + 2.4 * Math.max(0, m / 1609 - .1); return [x * .85, x * 1.35]; };
   const money = r => { if (!r) return ''; if (!r[1]) return 'Free'; const f = v => v < 20 ? Math.round(v) : Math.round(v / 5) * 5, c = v => v.toLocaleString('en-GB'), a = f(r[0]), b = f(r[1]); return r[0] === r[1] ? '£' + (r[0] % 1 ? r[0].toFixed(2) : r[0]) : a === b ? '£' + a : `£${c(a)}–£${c(b)}`; };
-  const flightFare = km => km < 1500 ? [20, 150] : km < 4000 ? [40, 250] : km < 7000 ? [170, 500] : km < 9500 ? [200, 600] : km < 12500 ? [245, 700] : [400, 1100];
+  /* Low-cost airlines start lower on short trips (Amsterdam: easyJet from about £47, KLM from about £66, Dec 2026). */
+  const flightFare = (km, low) => km < 1500 ? (low ? [20, 150] : [60, 220]) : km < 4000 ? [40, 250] : km < 7000 ? [170, 500] : km < 9500 ? [200, 600] : km < 12500 ? [245, 700] : [400, 1100];
 
-  /* Boats that beat going round. rail = [low, high] when one train-and-ferry ticket covers the whole trip. */
+  /* Boats that take FOOT PASSENGERS (checked 25 Dec 2026: seat61, operators, aFerry, Ferryhopper). DFDS and Irish Ferries at Dover, and all Dunkirk boats, are
+     cars only, so they're left out. rail = one train-and-ferry ticket for the whole trip. fare null = no reliable price found, so we say "check price". */
+  const europe = p => p[0] > -9.6 && p[0] < 24 && p[1] > 36 && p[1] < 60 && !inGB(p) && !inIreland(p) && !inMann(p) && !inCI(p), north = p => inIreland(p) && p[1] > 54.1 && p[0] > -7.6;
+  const inCI = p => p[1] > 49.1 && p[1] < 49.8 && p[0] > -2.8 && p[0] < -1.95;
+  const PORTS = { dub: [-6.2010, 53.3478], holy: [-4.6310, 53.3078], bel: [-5.9045, 54.6215], birk: [-3.0138, 53.3946], cairn: [-5.0230, 54.9690], ross: [-6.3380, 52.2560], fish: [-4.9870, 52.0060], pem: [-4.9370, 51.6960], doug: [-4.4700, 54.1480], hey: [-2.9130, 54.0330], liv: [-2.9990, 53.4110], euro: [4.1200, 51.9550], hull: [-.3470, 53.7440], ijm: [4.5760, 52.4630], ncl: [-1.4480, 54.9930], hoek: [4.1240, 51.9760], harw: [1.2550, 51.9470], cal: [1.8700, 50.9680], dov: [1.3370, 51.1270], dieppe: [1.0870, 49.9340], newh: [.0560, 50.7900], caen: [-.2500, 49.2800], port: [-1.0880, 50.8130], sant: [-3.8050, 43.4590], jer: [-2.1170, 49.1800], poole: [-1.9900, 50.7080], gue: [-2.5320, 49.4570] };
+  const B = (on, co, a, an, b, bn, h, fare, url, x) => ({ on, co, a: PORTS[a], an, b: PORTS[b], bn, secs: h * 3600, fare, url, ...x });
+  const SR = { rail: [49, 60] }, IF = 'https://www.irishferries.com/', ST = 'https://www.stenaline.ie/rail-and-sail', SP = 'https://www.steam-packet.com/', DF = 'https://www.dfds.com/en-gb/passenger-ferries', BR = 'https://www.brittany-ferries.co.uk/';
   const BOATS = [
-    { on: p => inIreland(p) && p[1] > 54.1 && p[0] > -7.6, co: 'Stena Line', a: [-5.9045, 54.6215], an: 'Belfast ferry port', b: [-3.0138, 53.3946], bn: 'Birkenhead', secs: 28800, fare: [19, 99], url: 'https://www.stenaline.co.uk/' },
-    { on: p => inIreland(p) && !(p[1] > 54.1 && p[0] > -7.6), co: 'Irish Ferries or Stena Line', a: [-6.2010, 53.3478], an: 'Dublin Port', b: [-4.6310, 53.3078], bn: 'Holyhead', secs: 11700, rail: [49, 60], url: 'https://www.stenaline.ie/rail-and-sail' },
-    { on: inMann, co: 'Isle of Man Steam Packet', a: [-4.4700, 54.1480], an: 'Douglas', b: [-2.9130, 54.0330], bn: 'Heysham', secs: 13500, fare: null, url: 'https://www.steam-packet.com/' },
-    { on: p => p[1] > 50.3 && p[1] < 53.6 && p[0] > 2.5 && p[0] < 7.2, co: 'P&O overnight', a: [4.1200, 51.9550], an: 'Rotterdam Europoort', b: [-.3470, 53.7440], bn: 'Hull', secs: 40500, fare: [29, 220], url: 'https://www.poferries.com/' }];
+    B(north, 'Stena Line', 'bel', 'Belfast ferry port', 'birk', 'Birkenhead', 8, [19, 99], 'https://www.stenaline.co.uk/'), B(north, 'Stena Line', 'bel', 'Belfast ferry port', 'cairn', 'Cairnryan', 2.25, null, ST, { rail: [55, 65] }),
+    B(inIreland, 'Irish Ferries', 'dub', 'Dublin Port', 'holy', 'Holyhead', 3.25, null, IF, SR), B(inIreland, 'Stena Line', 'dub', 'Dublin Port', 'holy', 'Holyhead', 3.4, null, ST, SR),
+    B(p => inIreland(p) && p[1] < 53, 'Stena Line', 'ross', 'Rosslare', 'fish', 'Fishguard', 3.5, [38, 60], ST), B(p => inIreland(p) && p[1] < 53, 'Irish Ferries', 'ross', 'Rosslare', 'pem', 'Pembroke Dock', 4, [37, 60], IF),
+    B(inMann, 'Isle of Man Steam Packet', 'doug', 'Douglas', 'hey', 'Heysham', 3.75, [30, 94], SP), B(inMann, 'Isle of Man Steam Packet', 'doug', 'Douglas', 'liv', 'Liverpool', 2.75, [28, 94], SP, { some: 1 }),
+    B(p => inCI(p) && p[1] < 49.35, 'DFDS', 'jer', 'Jersey', 'port', 'Portsmouth', 9, [54, 90], DF), B(p => inCI(p) && p[1] < 49.35, 'DFDS', 'jer', 'Jersey', 'poole', 'Poole', 4.5, [50, 90], DF, { some: 1 }), B(p => inCI(p) && p[1] > 49.35, 'Brittany Ferries', 'gue', 'Guernsey', 'port', 'Portsmouth', 9.5, null, BR), B(p => inCI(p) && p[1] > 49.35, 'Brittany Ferries', 'gue', 'Guernsey', 'poole', 'Poole', 3, [40, 90], BR, { some: 1 }),
+    B(europe, 'P&O overnight', 'euro', 'Rotterdam Europoort', 'hull', 'Hull', 11.25, [29, 220], 'https://www.poferries.com/'), B(europe, 'DFDS overnight', 'ijm', 'IJmuiden, Amsterdam', 'ncl', 'Newcastle', 16.75, [110, 390], DF), B(europe, 'Stena Line', 'hoek', 'Hook of Holland', 'harw', 'Harwich', 7, [58, 110], 'https://www.stenaline.co.uk/rail-and-sail'),
+    B(europe, 'P&O', 'cal', 'Calais', 'dov', 'Dover', 1.5, [20, 67], 'https://www.poferries.com/'), B(europe, 'DFDS', 'dieppe', 'Dieppe', 'newh', 'Newhaven', 4, [32, 70], DF), B(europe, 'Brittany Ferries', 'caen', 'Caen Ouistreham', 'port', 'Portsmouth', 6, null, BR), B(europe, 'Brittany Ferries', 'sant', 'Santander', 'port', 'Portsmouth', 28, null, BR)];
   /* Live flight prices: Trip.com has no free price feed and blocks automated reading, so we open its own results for this route and date. */
-  const flightLinks = (a, b, t) => { const day = new Date(Math.max(t, Date.now() + 864e5)).toISOString().slice(0, 10); return [{ t: 'See live flights on Trip.com', u: `https://uk.trip.com/flights/showfarefirst?dcity=${a.toLowerCase()}&acity=${b.toLowerCase()}&ddate=${day}&triptype=ow&class=y&quantity=1&curr=GBP` }, { t: 'Compare on Google Flights', u: 'https://www.google.com/travel/flights?curr=GBP&q=' + encodeURIComponent(`Flights from ${a} to ${b} on ${day} oneway`) }]; };
-  let airports = null; const loadAirports = () => airports || (airports = get(BASE + 'airports.json?v=1').catch(e => { airports = null; throw e; }));
+  const flightLinks = (a, b, t, line) => { const day = new Date(Math.max(t, Date.now() + 864e5)).toISOString().slice(0, 10); return [{ t: 'See live flights on Trip.com', u: `https://uk.trip.com/flights/showfarefirst?dcity=${a.toLowerCase()}&acity=${b.toLowerCase()}&ddate=${day}&triptype=ow&class=y&quantity=1&curr=GBP` }, { t: 'Compare on Google Flights', u: 'https://www.google.com/travel/flights?curr=GBP&q=' + encodeURIComponent(`Flights from ${a} to ${b} on ${day} oneway${line ? ' on ' + line : ''}`) }]; };
+  let airports = null; const loadAirports = () => airports || (airports = get(BASE + 'airports.json?v=2').catch(e => { airports = null; throw e; }));
+  let air = null; const loadAir = () => air || (air = get(BASE + 'air.json?v=1').catch(e => { air = null; throw e; }));
 
   /* Getting between a place and a port or airport: public transport if there is any, otherwise by taxi/road. */
   async function ground(a, b, when, names) {
     if (dist(a, b) < 400) return [];
     const d = dist(a, b), fine = (x, t) => x && x.duration < Math.max(5400, d / 6) && new Date(x.endTime) - t < 8 * 36e5; let it, shift = 0;
     // These trips are "the quickest it could take", so if nothing runs at that hour or on that holiday, use the same hour on one of the next days.
-    for (const k of [0, 1, 3]) { const t = when + k * 864e5 + (k && new Date(when).getUTCHours() < 7 ? 6 * 36e5 : 0); it = best((await transit(a, b, t)).filter(x => fine(x, t))); if (it) { shift = t - when; break; } }
+    for (const k of [0, 1, 3]) { const t = when + k * 864e5 + (k && new Date(when).getUTCHours() < 7 ? 6 * 36e5 : 0); it = best((await transit(a, b, t, '&maxPreTransitTime=1800&maxPostTransitTime=1800')).filter(x => fine(x, t))); if (it) { shift = t - when; break; } }
     if (it) { const L = legsOf(it, names).map(l => ({ ...l, dep: l.dep - shift, arr: l.arr - shift })), port = /airport/i; return L.filter((l, i) => !(l.kind === 'walk' && L.length > 1 && ((i === L.length - 1 && port.test(names[1])) || (i === 0 && port.test(names[0]))))); }
-    try { const r = await osrm('car', a, b); return [{ kind: 'car', name: 'Taxi or lift', from: names[0], to: names[1], secs: r.duration, dep: when, arr: when + r.duration * 1000, m: r.distance, pts: thin(r.geometry.coordinates, 260) }]; }
-    catch (e) { return [{ kind: 'car', name: 'Get to', from: names[0], to: names[1], secs: d / 14, dep: when, arr: when + d / 14 * 1000, m: d, pts: arc(a, b, 8) }]; }
+    try { const r = await osrm('car', a, b); return [{ kind: 'car', gap: 1, name: r.distance > 8e4 ? 'Local bus, taxi or lift' : 'Taxi or lift', from: names[0], to: names[1], secs: r.duration, dep: when, arr: when + r.duration * 1000, m: r.distance, pts: thin(r.geometry.coordinates, 260) }]; }
+    catch (e) { return [{ kind: 'car', gap: 1, name: d > 1.5e5 ? 'Local boat or flight' : 'Taxi, boat or lift', from: names[0], to: names[1], secs: d / 14, dep: when, arr: when + d / 14 * 1000, m: d, pts: arc(a, b, 8) }]; }
   }
-  const groundFare = l => { const c = l.filter(x => x.kind === 'car').reduce((s, x) => s + x.m, 0), f = fare(l.filter(x => x.kind !== 'car')); if (c) { const t = taxi(c); f[0] += t[0]; f[1] += t[1]; } return f; };
+  const groundFare = l => { const f = fare(l.filter(x => x.kind !== 'car')); l.filter(x => x.kind === 'car').forEach(x => { const t = x.m > 8e4 ? [5 + x.m * 4e-5, 15 + x.m * 2e-4] : taxi(x.m); f[0] += t[0]; f[1] += t[1]; }); return f; };
   const add = (...r) => r.every(Boolean) ? r.reduce((s, x) => [s[0] + x[0], s[1] + x[1]]) : null;
   const done = o => { const f = o.legs[0], l = o.legs[o.legs.length - 1]; o.dep = f.dep; o.arr = l.arr; o.secs = (o.arr - o.dep) / 1000; return o; };
+
+  /* Flights: the airlines that really fly from the nearest airports, direct or with a change, into the airports that work for Leeds. */
+  const INTO = { LBA: ['Leeds Bradford Airport', [-1.6600, 53.8689], 45], MAN: ['Manchester Airport', [-2.2725, 53.3650], 95], LPL: ['Liverpool Airport', [-2.8551, 53.3379], 140], EMA: ['East Midlands Airport', [-1.3313, 52.8258], 150], LHR: ['London Heathrow Airport', [-.4523, 51.4713], 250], STN: ['London Stansted Airport', [.2620, 51.8890], 270] };
+  async function flights(from, end, now, names, gb) {
+    const [list, net] = await Promise.all([loadAirports(), loadAir()]), spot = {}; list.forEach(x => spot[x[0]] = { n: x[1], p: [x[3], x[2]] });
+    const near = list.filter(x => net.to[x[0]]).map(x => ({ c: x[0], n: x[1], p: [x[3], x[2]], d: dist(from, [x[3], x[2]]) })).map(x => ({ ...x, r: x.d + (list.find(y => y[0] === x.c)[4] ? 0 : 70000) })).sort((x, y) => x.r - y.r);
+    const starts = near.filter(x => x.r < near[0].r + 60000).slice(0, 3), all = [];
+    starts.forEach(s => net.to[s.c].forEach(([min, into, line, stop]) => { const co = line.split('-').map(i => net.airlines[i]), stops = stop ? stop.split('-') : [];
+      if (gb && stops.length) return; all.push({ s, min, into, co, stops, low: net.low.includes(+line.split('-')[0]), t: s.d / 14 / 60 + min + INTO[into][2] }); }));
+    all.sort((x, y) => x.t - y.t); const picks = [], used = {}, ins = new Set(), outs = new Set(), seen = new Set();
+    for (const f of all) { const k = f.co.join() + f.into + (f.stops.length ? '' : f.s.c); if (seen.has(k) || (used[f.co[0]] || 0) > (f.stops.length ? 0 : 2) || (!ins.has(f.into) && ins.size > 3) || (!outs.has(f.s.c) && outs.size > 2)) continue; seen.add(k); used[f.co[0]] = (used[f.co[0]] || 0) + 1; ins.add(f.into); outs.add(f.s.c); picks.push(f); }
+    if (!picks.length) throw 0;
+    const go = {}, on = {}; await Promise.all([...outs].map(async c => { const s = starts.find(x => x.c === c); go[c] = await ground(from, s.p, now, [names[0], s.n]); }));
+    if (!go[picks[0].s.c].some(l => l.gap)) for (let i = picks.length - 1; i > 0; i--) if (go[picks[i].s.c].some(l => l.gap)) picks.splice(i, 1); // another island's airport isn't a real choice
+    const plan = f => { const a = go[f.s.c], km = dist(f.s.p, INTO[f.into][1]) / 1000, wait = km > 3500 ? 3 : 2, off = (a.length ? a[a.length - 1].arr : now) + wait * 36e5; return { a, km, wait, off, land: off + f.min * 6e4 }; };
+    await Promise.all([...new Set(picks.map(f => f.into))].map(async c => { const f = picks.find(x => x.into === c), t = plan(f).land + (c === 'LBA' ? 27e5 : 36e5); on[c] = { t, b: await ground(INTO[c][1], end, t, [INTO[c][0], names[1]]) }; }));
+    return picks.map(f => { const { a, km, wait, off, land } = plan(f), I = INTO[f.into], pin = [{ n: `${f.s.n} (${f.s.c})`, p: f.s.p }, ...f.stops.map(c => ({ n: (net.city[c] || c) + ` (${c})`, p: (spot[c] || {}).p || I[1] })), { n: `${I[0]} (${f.into})`, p: I[1] }];
+      const hop = pin.slice(1).map((x, i) => dist(pin[i].p, x.p)), sum = hop.reduce((x, y) => x + y, 0) || 1, inAir = (f.min - 110 * f.stops.length) * 6e4; let t = off;
+      const fly = hop.map((m, i) => { const l = { kind: 'plane', name: f.co[i] || f.co[f.co.length - 1], from: pin[i].n, to: pin[i + 1].n, secs: Math.max(1800, inAir * m / sum / 1000), dep: t, pts: arc(pin[i].p, pin[i + 1].p), m, wait: i ? 0 : wait }; l.arr = i === hop.length - 1 ? land : t + l.secs * 1000; t = l.arr + 66e5; return l; });
+      const shift = land + (f.into === 'LBA' ? 27e5 : 36e5) - on[f.into].t, b = on[f.into].b.map(l => ({ ...l, dep: l.dep + shift, arr: l.arr + shift })), line = [...new Set(f.co)].join(' + ');
+      return done({ id: 'plane', icon: 'plane', title: 'Fly', who: line, rough: true, local: a.some(l => l.gap) ? net.local[net.land[f.s.c]] : '', legs: [...a, ...fly, ...b], fare: add(groundFare(a), flightFare(km, f.low && !f.stops.length), groundFare(b)), sum: `${f.s.c} to ${f.into}, ${f.stops.length ? 'change in ' + f.stops.map(c => net.city[c] || c).join(' and ') + (new Set(f.co).size > 1 ? ', may need separate tickets' : '') : 'direct'}`, links: flightLinks(f.s.c, f.into, off, f.co[0]) }); });
+  }
 
   async function options(from, end, label, name) {
     const now = when(), d = dist(from, end), gb = inGB(from), names = [label === 'you' ? 'where you are' : label, name], jobs = [], pt = x => x.map(v => +v.toFixed(5)).join(',');
     const gm = m => `https://www.google.com/maps/dir/?api=1${label === 'you' ? '' : `&origin=${from[1]},${from[0]}`}&destination=${end[1]},${end[0]}&travelmode=${m}`;
     if (d < 9000) jobs.push(osrm('foot', from, end, true).then(r => ({ id: 'walk', icon: 'walk', title: 'Walk', secs: r.duration, dep: now, arr: now + r.duration * 1000, fare: [0, 0], route: r, legs: [], sum: metres(r.distance), links: [{ t: 'Open in Google Maps', u: gm('walking') }] })));
-    if (d > 700) {
-      const ask = async t => { const [a, b] = await Promise.all([d < 2.5e6 ? transit(from, end, t) : [], gb && d > 30000 ? transit(from, end, t, '&transitModes=COACH,BUS,SUBWAY,TRAM') : []]); return a.concat(b).filter(it => it.legs.some(l => l.mode !== 'WALK') && it.duration <= Math.max(3.5 * 3600, d / 1000 * 75)); };
+    if (d > 700 && d < 2.5e6) {
+      const SLOW = '&slowDirect=true', LOCAL = SLOW + '&transitModes=COACH,BUS,SUBWAY,TRAM', // slowDirect: also list slower direct services, otherwise the faster operator hides the others
+        far = d > 30000;
+      /* Every departure becomes its own choice, so people can compare operators and times. `only` = train, coach or bus when asked for later ones. */
+      const ask = async (t, only, lite) => {
+        const [a, b, c] = await Promise.all([only === 'coach' ? [] : transit(from, end, t, SLOW, 12), far && !lite && only !== 'train' ? transit(from, end, t, LOCAL, 12) : [], far && !lite && d < 6e5 && (!only || only === 'train') ? transit(from, end, t, SLOW + '&maxPreTransitTime=1800&maxPostTransitTime=1800&transitModes=REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM', 8) : []]), got = {};
+        a.concat(b, c).forEach(it => {
+          if (!it.legs.some(l => l.mode !== 'WALK') || it.duration > Math.max(4 * 3600, d / 1000 * 95 + (gb ? 0 : 8 * 3600))) return;
+          const L = legsOf(it, names), rides = L.filter(l => l.kind !== 'walk'), main = rides.slice().sort((x, y) => span(y) - span(x))[0]; if (!main) return;
+          const kind = main.kind === 'coach' ? 'coach' : main.kind === 'train' ? 'train' : 'bus'; if (only && only !== kind) return;
+          const big = kind === 'bus' ? rides : rides.filter(l => l.kind === main.kind || span(l) > 25), firms = [...new Set(big.map(l => l.co || l.name))];
+          const who = kind === 'bus' ? big.map((l, i) => l.kind === 'bus' ? (big.findIndex(x => x.co === l.co) === i && l.co ? l.co + ' ' : '') + l.no : l.co || l.name).join(', then ') : firms.join(' + ');
+          const o = done({ id: kind, icon: kind, title: kind === 'bus' ? (rides.length > 1 ? 'Public transport' : rides[0].name) : /Eurostar/.test(who) ? 'Eurostar and train' : NAME[kind], who, firms: firms.join(), fare: fare(L), legs: L, sum: rides.length > 1 ? (rides.length - 1) + (rides.length > 2 ? ' changes' : ' change') : 'direct', timed: true, key: kind + main.dep + main.co + main.no,
+            links: [{ t: 'Check times and tickets', u: gm('transit') }].concat(kind === 'train' && gb ? [{ t: 'National Rail fares', u: 'https://www.nationalrail.co.uk/' }] : kind === 'coach' ? [{ t: 'National Express', u: 'https://www.nationalexpress.com/' }, { t: 'FlixBus', u: 'https://www.flixbus.co.uk/' }] : []) });
+          if (!got[o.key] || o.secs < got[o.key].secs) got[o.key] = o; });
+        const all = Object.values(got), quick = {}; all.forEach(o => quick[o.id] = Math.min(quick[o.id] || 1e9, o.secs));
+        return all.filter(o => o.secs < quick[o.id] * 1.7 + 1800).sort((x, y) => x.dep - y.dep || x.arr - y.arr); };
+      ctx.later = ask;
       jobs.push((async () => { // no service (Christmas Day, middle of the night)? Look at the next two mornings.
-        let its = await ask(now); for (let k = 1; k < 3 && !its.length && d < 2.5e6; k++) { const t = new Date(now + k * 864e5); t.setUTCHours(8, 0, 0, 0); its = await ask(+t); } return its; })().then(its => {
-        const by = {};
-        its.forEach(it => { const L = legsOf(it, names), main = L.filter(l => l.kind !== 'walk').sort((x, y) => span(y) - span(x))[0]; if (!main) return; const key = main.kind === 'coach' ? 'coach' : /train/.test(main.kind) ? 'train' : 'bus'; (by[key] = by[key] || []).push(it); });
-        return Object.keys(by).map(k => { const it = best(by[k]), L = legsOf(it, names), rides = L.filter(l => l.kind !== 'walk');
-          return done({ id: k, icon: k, title: k === 'bus' ? (rides.length > 1 ? 'Public transport' : rides[0].name) : rides.some(l => l.name === 'Eurostar') ? 'Eurostar and train' : NAME[k], fare: fare(L), legs: L, sum: rides.length > 1 ? (rides.length - 1) + (rides.length > 2 ? ' changes' : ' change') : 'Direct', timed: true,
-            links: [{ t: 'Check times and tickets', u: gm('transit') }].concat(k === 'train' && gb ? [{ t: 'National Rail fares', u: 'https://www.nationalrail.co.uk/' }] : k === 'coach' ? [{ t: 'National Express', u: 'https://www.nationalexpress.com/' }, { t: 'FlixBus', u: 'https://www.flixbus.co.uk/' }] : []) }); });
-      }));
+        let its = await ask(now); for (let k = 1; k < 3 && !its.length; k++) { const t = new Date(now + k * 864e5); t.setUTCHours(8, 0, 0, 0); its = await ask(+t, '', true); if (its.length) its = await ask(+t); } return its; })());
     }
     if (gb && d > 700 && d < 8e5) jobs.push(osrm('car', from, end).then(r => { const far = r.distance > 60000, km = r.distance / 1000;
       return { id: 'car', icon: 'car', title: far ? 'Drive' : 'Taxi', dep: now, arr: now + r.duration * 1000, secs: r.duration, fare: far ? [km * .12, km * .18] : taxi(r.distance), sum: metres(r.distance), fuel: far,
         legs: [{ kind: 'car', name: far ? 'Drive' : 'Taxi', from: names[0], to: names[1], secs: r.duration, dep: now, arr: now + r.duration * 1000, m: r.distance, pts: thin(r.geometry.coordinates, 400) }], links: [{ t: 'Open in Google Maps', u: gm('driving') }] }; }));
-    const boat = BOATS.find(b => b.on(from));
-    if (boat) jobs.push((async () => {
-      const a = await ground(from, boat.a, now, [names[0], boat.an]), sail = (a.length ? a[a.length - 1].arr : now) + 54e5, land = sail + boat.secs * 1000, b = await ground(boat.b, end, land + 18e5, [boat.bn, name]);
-      return done({ id: 'boat', icon: 'boat', title: b.some(l => l.kind === 'train') ? 'Ferry and train' : 'Ferry', rough: true, legs: [...a, { kind: 'boat', name: boat.co + ' ferry', from: boat.an, to: boat.bn, secs: boat.secs, dep: sail, arr: land, pts: arc(boat.a, boat.b, 40) }, ...b], fare: boat.rail ? add(groundFare(a), boat.rail) : add(groundFare(a), boat.fare, groundFare(b)), sum: `${boat.an} to ${boat.bn}`, links: [{ t: 'Sailing times and tickets', u: boat.url }] });
-    })());
-    if ((d > 6e5 || inIreland(from) || inMann(from))) jobs.push((async () => {
-      const list = await loadAirports(), short = d < 5e5 || (from[1] > 52.2 && from[1] < 52.5 && from[0] > 4.5 && from[0] < 5.1), into = short ? { c: 'LBA', n: 'Leeds Bradford Airport', p: [-1.6600, 53.8689] } : { c: 'MAN', n: 'Manchester Airport', p: [-2.2725, 53.3650] };
-      const near = list.map(x => ({ c: x[0], n: x[1], p: [x[3], x[2]], big: x[4], d: dist(from, [x[3], x[2]]) + (x[4] ? 0 : 70000) })).sort((x, y) => x.d - y.d)[0]; if (dist(near.p, into.p) < 120000) throw 0;
-      const km = dist(near.p, into.p) / 1000, long = km > 3500, a = await ground(from, near.p, now, [names[0], near.n]), off = (a.length ? a[a.length - 1].arr : now) + (long ? 3 : 2) * 36e5, air = (km / 830 + .6) * 3600, land = off + air * 1000, b = await ground(into.p, end, land + (short ? 27e5 : 36e5), [into.n, name]);
-      return done({ id: 'plane', icon: 'plane', title: 'Fly', rough: true, long, legs: [...a, { kind: 'plane', name: 'Flight', from: `${near.n} (${near.c})`, to: `${into.n} (${into.c})`, secs: air, dep: off, arr: land, pts: arc(near.p, into.p), m: km * 1000, wait: long ? 3 : 2 }, ...b], fare: add(groundFare(a), flightFare(km), groundFare(b)), sum: `${near.c} to ${into.c}`,
-        links: flightLinks(near.c, into.c, off) });
-    })());
+    const sea = BOATS.filter(b => b.on(from) && dist(from, b.a) < 6e5).map(b => ({ b, t: b.secs + (dist(from, b.a) + dist(b.b, end)) / 18 })).sort((x, y) => x.t - y.t);
+    sea.filter(x => x.t < sea[0].t * 1.8).slice(0, 4).forEach(({ b: boat }) => jobs.push((async () => {
+      const a = await ground(from, boat.a, now, [names[0], boat.an]); if (a.some(l => l.gap && l.m > 12e4)) return []; const sail = (a.length ? a[a.length - 1].arr : now) + 54e5, land = sail + boat.secs * 1000, b = await ground(boat.b, end, land + 18e5, [boat.bn, name]);
+      return done({ id: 'boat', icon: 'boat', title: 'Ferry', who: boat.co, rough: true, some: boat.some, legs: [...a, { kind: 'boat', name: boat.co + ' ferry', from: boat.an, to: boat.bn, secs: boat.secs, dep: sail, arr: land, pts: arc(boat.a, boat.b, 40) }, ...b], fare: boat.rail ? add(groundFare(a), boat.rail) : add(groundFare(a), boat.fare, groundFare(b)), sum: `${boat.an} to ${boat.bn}${boat.some ? ', not all year' : ''}`, links: [{ t: 'Sailing times and tickets', u: boat.url }] });
+    })()));
+    if (d > (gb ? 3.5e5 : 2e5) || inMann(from)) jobs.push(flights(from, end, now, names, gb).catch(() => []));
     let out = (await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])))).flat();
     const w = out.find(o => o.id === 'walk'); if (w) out = out.filter(o => !(o.timed && (o.secs > w.secs * 1.3 || (o.arr > w.arr + 6e5 && o.dep < now + 3 * 36e5)))); // waiting for a bus that arrives after you'd have walked there
-    const air = out.find(o => o.id === 'plane'); if (air) out = out.filter(o => !(o.timed && o.secs > air.secs * 2.5));
-    return out.sort((x, y) => x.secs - y.secs);
+    const quick = Math.min(...out.map(o => o.secs)), sky = Math.min(...out.filter(o => o.id === 'plane').map(o => o.secs));
+    out = out.filter(o => o.id === 'plane' ? o.secs < Math.max(quick * 2.2, sky * 1.6) && !(gb && o.secs > quick * 1.5) : !(o.timed && o.secs > sky * (d < 1e6 ? 4 : 2.5)));
+    const lead = {}; out.forEach(o => lead[o.id] = Math.min(lead[o.id] || 1e12, o.secs));
+    return out.sort((x, y) => lead[x.id] - lead[y.id] || (x.timed ? x.dep - y.dep : x.secs - y.secs));
   }
 
   /* Turn the route service's many small steps into the few turns a person needs. Each has `at` = metres from the start. */
@@ -286,8 +335,8 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     count('fly-open');
     const end = [to.ll[1], to.ll[0]];
     map = new maplibregl.Map({ container: $('.fly-map'), style: 'https://tiles.openfreemap.org/styles/positron', center: end, zoom: 15.6, pitch: 58, bearing: -20, maxPitch: 70, attributionControl: false, fadeDuration: 100 });
-    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Routes: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a> · Timetables: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>' }), 'bottom-right');
-    map.setPadding(pad());
+    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Routes: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a> · Timetables: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> · Airlines: <a href="https://github.com/Jonty/airline-route-data" target="_blank" rel="noopener">airline-route-data</a>' }), 'bottom-right');
+    map.setPadding(pad()); if (dlg.clientWidth <= 760) setTimeout(() => { const a = $('.maplibregl-ctrl-attrib'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } }, 5000); // credits fold into the (i) button on phones
     const el = document.createElement('div'); el.className = 'fly-pin drop'; el.innerHTML = `<i style="background:${esc(to.tint)}"><img src="${esc(to.logo)}" alt=""></i>`;
     new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat(end).addTo(map);
     const mine = map;
@@ -365,19 +414,32 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     $('.fly-go').inert = false;
     if (!list.length) { $('.fly-find').hidden = false; return say("Couldn't work out a route just now. Google Maps below will still take you there."); }
     if (!map.getSource('way')) { $('.fly-find').hidden = false; return say('The map is slow to load. Try again, or use Google Maps below.'); }
-    ctx.from = from; ctx.label = label; ctx.list = list; showOptions();
+    ctx.from = from; ctx.label = label; ctx.list = list; ctx.open = {}; showOptions();
   }
-  function showOptions() {
+  function showOptions(stay) {
     const id = ++run; hush(); stopLive(); dlg.classList.remove('moving'); $('.fly-turn').hidden = true; if (trip && trip.dot) trip.dot.remove(); trip = {}; paintWay([]);
     const { list, from, end, label } = ctx, box = $('.fly-opts'), fast = Math.min(...list.map(o => o.secs)), paid = list.filter(o => o.fare && !o.fuel).sort((a, b) => a.fare[1] - b.fare[1])[0];
     $('.fly-find').hidden = $('.fly-priv').hidden = $('.fly-steps').hidden = $('.fly-more').hidden = $('.fly-g').hidden = true; if ($('.fly-deal')) $('.fly-deal').hidden = true;
     $('.fly-sub').textContent = `${metres(dist(from, end))} from ${label === 'you' ? 'where you are' : label}`;
     say(later() ? `Leaving ${new Date(when()).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Pick a way to see the trip.` : 'Pick a way to see the trip.'); box.hidden = false;
-    box.innerHTML = list.map((o, i) => `<button type="button" data-i="${i}">${svg(MODE[o.icon])}<b>${esc(o.title)}${list.length > 1 && o.secs === fast ? ' · fastest' : list.length > 1 && o === paid ? ' · cheapest' : ''}</b><em>${o.rough ? 'from ' : ''}${hm(o.secs)}</em><small>${esc(o.sum)}${o.timed ? ` · leaves ${clock(o.dep, o.legs[0].tz)}, arrives ${clock(o.arr).slice(0, clock(o.dep, o.legs[0].tz).slice(5) === clock(o.arr).slice(5) ? 5 : 99)}` : ''}</small><small>${o.fare ? (o.fare[1] ? 'about ' : '') + money(o.fare) : 'check price'}</small></button>`).join('');
-    const notes = []; if (list.some(o => o.timed)) { const first = Math.min(...list.filter(o => o.timed).map(o => o.dep)); notes.push((first - when() > 6 * 36e5 ? 'Nothing runs before then. ' : '') + 'Train, bus and coach times come from the real timetables for that day.'); } if (list.some(o => o.rough)) notes.push('Flights and ferries: the quickest it could take. Check when they really run.'); notes.push('Prices are estimates for one adult, one way.');
+    const day = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: LDS }), hhmm = (t, tz) => { try { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz || LDS }); } catch (e) { return clock(t).slice(0, 5); } };
+    const HEAD = { train: 'Trains', coach: 'Coaches', bus: 'Buses and local trains', plane: 'Flights', boat: 'Ferries', car: '', walk: '' }, tag = o => list.length > 1 && o === quickest ? '<i>fastest</i>' : list.length > 1 && o === paid ? '<i>cheapest</i>' : '', cost = o => o.fare ? (o.fare[1] ? 'about ' : '') + money(o.fare) : 'check price';
+    const kinds = [...new Set(list.map(o => o.id))]; const quickest = list.find(o => o.secs === fast);
+    box.innerHTML = kinds.map(k => {
+      const all = list.filter(o => o.id === k); if (!HEAD[k]) { const o = all[0]; return `<button type="button" class="solo" data-i="${list.indexOf(o)}">${svg(MODE[o.icon])}<b>${esc(o.title)}${tag(o)}</b><em>${hm(o.secs)}</em><small>${esc(o.sum)}</small><small>${cost(o)}</small></button>`; }
+      let show = all; if (!ctx.open[k]) { const n = k === 'plane' ? 4 : 3; show = all.slice(0, n); if (all[0].timed && new Set(show.map(o => o.firms)).size < 2) { const alt = all.find(o => o.firms !== show[0].firms); if (alt) show = [...show.slice(0, n - 1), alt]; } all.filter(o => o === quickest || o === paid).forEach(o => { if (!show.includes(o)) show.push(o); }); show.sort((x, y) => all.indexOf(x) - all.indexOf(y)); }
+      const names = [...new Set(all.flatMap(o => o.who && k !== 'bus' ? o.who.split(' + ') : (o.firms || '').split(',')))].filter(Boolean); const rest = all.length - show.length, live = all[0].timed; let was = day(Date.now());
+      return `<section><h4>${svg(MODE[k])}${live && !later() && show[0].dep - Date.now() < 12 * 36e5 ? 'Next ' + HEAD[k].toLowerCase() : HEAD[k]}</h4>` + (names.length > 1 ? `<small class="firms">${names.length} operators: ${esc(names.slice(0, 6).join(', '))}${names.length > 6 ? ` and ${names.length - 6} more in the list` : ''}</small>` : '') + show.map(o => { let d = ''; if (live && day(o.dep) !== was) { was = day(o.dep); d = `<p>${was}</p>`; } const mins = Math.round((o.dep - Date.now()) / 6e4);
+        return `${d}<button type="button" data-i="${list.indexOf(o)}">${live ? `<b>${hhmm(o.dep, o.legs[0].tz)} → ${hhmm(o.arr)}${day(o.arr) !== day(o.dep) ? ' ' + day(o.arr).slice(0, 3) : ''}${tag(o)}</b><em>${hm(o.secs)}</em><small>${esc(o.who)} · ${esc(o.sum)}${mins >= 0 && mins < 60 ? ` · in ${Math.max(1, mins)} min` : ''}</small>` : `<b>${esc(o.who)}${tag(o)}</b><em>from ${hm(o.secs)}</em><small>${esc(o.sum)}</small>`}<small>${cost(o)}</small></button>`; }).join('')
+        + (rest || live ? `<button type="button" class="more" data-more="${k}">${rest ? `Show ${rest} more` : k === 'bus' ? 'Later buses' : k === 'train' ? 'Later trains' : 'Later coaches'}</button>` : '') + '</section>'; }).join('');
+    const notes = []; if (list.some(o => o.timed)) { const first = Math.min(...list.filter(o => o.timed).map(o => o.dep)); notes.push((first - when() > 6 * 36e5 ? 'Nothing runs before then. ' : '') + 'Train, bus and coach times come from the real timetables for that day.'); } if (list.some(o => o.rough)) notes.push('Flights and ferries: who runs them and the quickest it could take. Not every one runs every day, so tap one for live times and prices.'); if (list.some(o => o.legs.some(l => l.gap))) { const loc = list.map(o => o.local).find(Boolean); notes.push('Where we found no bus or train times for part of a trip, it shows the road trip instead.' + (loc ? ` Local operators to check: ${loc}.` : '')); } notes.push('Prices are estimates for one adult, one way.');
     const n = $('.fly-note'); n.textContent = notes.join(' '); n.hidden = false;
-    box.onclick = e => { const b = e.target.closest('button'); if (b) { prime(); pick(list[+b.dataset.i]); } };
+    box.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.more) { prime(); return pick(list[+b.dataset.i]); }
+      const k = b.dataset.more, all = list.filter(o => o.id === k), top = $('.fly-card').scrollTop; if (/^Show/.test(b.textContent)) ctx.open[k] = 1;
+      else { b.disabled = true; b.textContent = 'Looking…'; const more = (await ctx.later(all[all.length - 1].dep + 6e4, k).catch(() => [])).filter(o => !list.some(x => x.key === o.key)).slice(0, 6); if (id !== run) return; if (!more.length) { b.textContent = 'No later ones found'; return; } ctx.open[k] = 1; list.splice(list.indexOf(all[all.length - 1]) + 1, 0, ...more); }
+      showOptions(true); $('.fly-card').scrollTop = top; };
     const go = $('.fly-go'); go.innerHTML = '<button type="button" style="grid-column:1/-1">Change start</button>'; go.onclick = choices;
+    if (stay) return;
     paintPlan([{ kind: 'x', pts: dist(from, end) > 3e5 ? arc(from, end) : [from, end] }]);
     fit([from, end].concat(dist(from, end) > 3e5 ? arc(from, end, 12) : []), calm() ? 0 : 2200);
   }
@@ -395,9 +457,9 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     }
     $('.fly-opts').inert = false;
     trip = { o, segs, label }; $('.fly-opts').hidden = $('.fly-note').hidden = true; if ($('.fly-deal')) $('.fly-deal').hidden = false;
-    $('.fly-sub').textContent = `${o.title} · ${o.rough ? 'from ' : ''}${hm(o.secs)}${o.fare ? ' · ' + (o.fare[1] ? 'about ' : '') + money(o.fare) : ''}`;
+    $('.fly-sub').textContent = `${o.who || o.title} · ${o.rough ? 'from ' : ''}${hm(o.secs)}${o.fare ? ' · ' + (o.fare[1] ? 'about ' : '') + money(o.fare) : ''}`;
     const turns = s => s.steps.map((x, i) => `<li>${esc(x.way === 'arrive' ? 'Arrive at ' + x.text : x.text + (x.street ? (x.way === 'straight' ? ' along ' : ' onto ') + x.street : ''))}${i < s.steps.length - 1 ? `, ${metres(s.steps[i + 1].at - x.at)}` : ''}</li>`).join('');
-    $('.fly-steps ol').innerHTML = segs.map(s => s.steps ? (segs.length > 1 ? `<li><b>Walk ${metres(s.m)}</b><small>${hm(s.secs)}</small></li>` : '') + turns(s) : `<li><b>${esc(s.name)}</b> ${s.kind === 'walk' ? '' : esc(s.from) + ' '}to ${esc(s.to)}<small>${o.timed && s.dep ? `${clock(s.dep, s.tz).slice(0, 5)} to ${clock(s.arr, s.tz2).slice(0, 5)} · ` : ''}${hm(s.secs)}${s.kind === 'plane' ? ` in the air${o.long ? ', more with a stop' : ''} · be there ${s.wait} h before` : ''}</small></li>`).join('');
+    $('.fly-steps ol').innerHTML = segs.map(s => s.steps ? (segs.length > 1 ? `<li><b>Walk ${metres(s.m)}</b><small>${hm(s.secs)}</small></li>` : '') + turns(s) : `<li><b>${esc(s.name)}</b> ${s.kind === 'walk' ? '' : (s.co && !s.name.includes(s.co) ? '(' + esc(s.co) + ') ' : '') + esc(s.from) + ' '}to ${esc(s.to)}<small>${o.timed && s.dep ? `${clock(s.dep, s.tz).slice(0, 5)} to ${clock(s.arr, s.tz2).slice(0, 5)} · ` : ''}${hm(s.secs)}${s.kind === 'plane' ? ` in the air${s.wait ? ` · be there ${s.wait} h before` : ''}` : ''}</small></li>`).join('');
     const more = $('.fly-more'); more.innerHTML = o.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
     paintPlan(segs); film();
   }
