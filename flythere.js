@@ -1,21 +1,37 @@
-/* "Fly there": 3D walking directions to a partner (Jarryl, 25 Dec 2026). Loaded only when someone taps Directions on a partner.
-   Free services, no keys: MapLibre GL (cdnjs), OpenFreeMap 3D map, FOSSGIS walking routes (routing.openstreetmap.de, light use).
-   The visitor's position is asked for only when they tap "From where I am"; it goes to the route service and is never stored.
-   window.flyThere({ name, type, deals, logo, tint, ll:[lat,lon], maps }) opens it. */
+/* "Fly there": 3D directions to a partner from anywhere in the world (Jarryl, 25 Dec 2026). Loaded only when someone taps Directions.
+   This file is open source under the MIT licence (a condition of the free Transitous timetable service).
+   Free services, no keys, light use only:
+     MapLibre GL (cdnjs) + OpenFreeMap 3D map · FOSSGIS walking and driving routes (routing.openstreetmap.de)
+     Transitous (transitous.org): real bus, tram, train, coach and metro times · postcodes.io: UK postcodes · airports.json (OurAirports, public domain)
+   Times of trains and buses are real timetables. PRICES ARE ESTIMATES from the FARES rules below (sources checked 25 Dec 2026); flights are an
+   estimate from distance. Always keep the words that say so. The visitor's position is asked for only when they tap, sent only to the route services
+   and never stored. window.flyThere({ name, type, deals, logo, tint, ll:[lat,lon], maps }) opens it. */
 (function () {
-  const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.';
+  const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.';
   const PLACES = { uni: { ll: [53.80690, -1.55620], label: 'Leeds University Union' }, station: { ll: [53.79560, -1.54760], label: 'Leeds train station' } };
-  const MAX_WALK = 7000;  // metres in a straight line; further than this we send people to Google Maps for a bus or train
+  const BASE = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
   const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const count = p => { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: p, event: true }); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
 
   /* Geometry. Points are [lon, lat]. */
   const R = 6371000, rad = Math.PI / 180;
-  const dist = (a, b) => { const x = (b[0] - a[0]) * rad * Math.cos((a[1] + b[1]) / 2 * rad), y = (b[1] - a[1]) * rad; return Math.hypot(x, y) * R; };
+  const dist = (a, b) => { const h = Math.sin((b[1] - a[1]) * rad / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin((b[0] - a[0]) * rad / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); };
   const bearing = (a, b) => (Math.atan2((b[0] - a[0]) * Math.cos((a[1] + b[1]) / 2 * rad), b[1] - a[1]) / rad + 360) % 360;
   const turn = (a, b) => ((b - a + 540) % 360) - 180;
-  const metres = m => m >= 950 ? (m / 1000).toFixed(1) + ' km' : Math.max(10, Math.round(m / 10) * 10) + ' m';
+  const metres = m => m >= 99500 ? Math.round(m / 1000).toLocaleString('en-GB') + ' km' : m >= 950 ? (m / 1000).toFixed(1) + ' km' : Math.max(10, Math.round(m / 10) * 10) + ' m';
+  const spoken = m => m >= 950 ? (m / 1000).toFixed(1).replace(/\.0$/, '') + ' kilometres' : Math.max(10, Math.round(m / 10) * 10) + ' metres';
+  const hm = s => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; };
+  const hmSay = s => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60); return [h && h + (h > 1 ? ' hours' : ' hour'), m % 60 && m % 60 + ' minutes'].filter(Boolean).join(' '); };
+  const LDS = 'Europe/London';
+  const clock = (t, tz) => { try { const o = { timeZone: tz || LDS }, d = new Date(t), day = x => x.toLocaleDateString('en-GB', { ...o, weekday: 'short', day: 'numeric', month: 'short' }), c = d.toLocaleTimeString('en-GB', { ...o, hour: '2-digit', minute: '2-digit' }); return day(d) === day(new Date()) ? c : c + ' ' + day(d); } catch (e) { return clock(t); } };
+  const thin = (p, n) => p.length <= n ? p : p.filter((x, i) => i % Math.ceil(p.length / n) === 0 || i === p.length - 1);
+  function decode(str, prec) { const f = 10 ** prec, out = []; let i = 0, la = 0, lo = 0; const next = () => { let r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r += (b & 31) * 2 ** sh; sh += 5; } while (b >= 32); return r % 2 ? -(r + 1) / 2 : r / 2; }; while (i < str.length) { la += next(); lo += next(); out.push([lo / f, la / f]); } return out; }
+  function arc(a, b, n = 90) { // great circle, longitudes kept continuous across the date line
+    const v = p => [Math.cos(p[1] * rad) * Math.cos(p[0] * rad), Math.cos(p[1] * rad) * Math.sin(p[0] * rad), Math.sin(p[1] * rad)], A = v(a), B = v(b), w = dist(a, b) / R || 1e-9, out = []; let last = a[0];
+    for (let i = 0; i <= n; i++) { const t = i / n, x = Math.sin((1 - t) * w) / Math.sin(w), y = Math.sin(t * w) / Math.sin(w), p = [0, 1, 2].map(k => A[k] * x + B[k] * y); let lo = Math.atan2(p[1], p[0]) / rad; while (lo - last > 180) lo -= 360; while (lo - last < -180) lo += 360; last = lo; out.push([lo, Math.atan2(p[2], Math.hypot(p[0], p[1])) / rad]); }
+    return out; }
 
   const css = `
 dialog.fly{border:0;padding:0;margin:auto;width:min(1180px,100vw);max-width:100vw;height:min(92vh,100%);max-height:100dvh;border-radius:18px;overflow:hidden;background:#E9EDEB;color:var(--ink);font-family:var(--body);box-shadow:0 30px 80px rgba(0,0,0,.35)}
@@ -25,7 +41,7 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
 .fly .maplibregl-canvas:focus-visible{outline:none}
 .fly button,.fly a{touch-action:manipulation}
 .fly :is(button,a,summary):focus-visible{outline:3px solid var(--red);outline-offset:3px}
-.fly-x{all:unset;cursor:pointer;position:absolute;z-index:3;right:14px;top:calc(14px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#fff;box-shadow:0 4px 16px rgba(14,42,47,.22)}
+.fly-x,.fly-v{all:unset;cursor:pointer;position:absolute;z-index:3;right:14px;top:calc(14px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#fff;box-shadow:0 4px 16px rgba(14,42,47,.22)}
 .fly-turn{position:absolute;z-index:2;left:14px;top:calc(14px + env(safe-area-inset-top,0px));max-width:calc(100% - 86px);display:flex;align-items:center;gap:14px;padding:12px 20px 12px 14px;border-radius:14px;background:#0E2A2F;color:#fff;box-shadow:0 8px 26px rgba(14,42,47,.32)}
 .fly-turn[hidden],.fly-card [hidden]{display:none!important}
 .fly-turn svg{width:38px;height:38px;flex:none;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -54,13 +70,51 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
 .fly-pin img{width:38px;height:38px;object-fit:contain;transform:rotate(45deg)}
 .fly-pin.drop i{animation:fly-drop .6s cubic-bezier(.3,1.5,.5,1)}
 @keyframes fly-drop{from{transform:translateY(-90px) rotate(-45deg);opacity:0}to{transform:rotate(-45deg);opacity:1}}
-@media (max-width:760px){.fly-card{left:10px;width:calc(100% - 20px);bottom:calc(10px + env(safe-area-inset-bottom,0px));max-height:64%}.fly .maplibregl-ctrl-bottom-right{bottom:auto;top:72px}.fly.moving .fly-card{padding:12px 14px}.fly.moving .fly-who{grid-template-columns:44px 1fr}.fly.moving .fly-who .fl{width:44px;height:44px}.fly.moving .fly-who .fl img{width:36px;height:36px}.fly.moving .fly-deal{display:none}}
+
+.fly-v{cursor:pointer;width:auto;white-space:nowrap;position:absolute;z-index:3;right:68px;top:calc(14px + env(safe-area-inset-top,0px));height:44px;padding:0 14px 0 11px;border-radius:22px;display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px;background:#fff;box-shadow:0 4px 16px rgba(14,42,47,.22)}
+.fly-v svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fly-v[aria-pressed=true]{background:#0E2A2F;color:#fff}
+.fly-turn{top:calc(70px + env(safe-area-inset-top,0px));max-width:min(430px,calc(100% - 28px));box-sizing:border-box}
+.fly-find{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+.fly-find label{grid-column:1/-1;font-size:14px;font-weight:700}
+.fly-find input{min-width:0;box-sizing:border-box;width:100%;font:16px var(--body);padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);background:#fff}
+.fly-find button{all:unset;cursor:pointer;font-weight:700;padding:0 16px;border-radius:10px;background:var(--ink);color:#fff}
+.fly-places{grid-column:1/-1;display:grid;gap:6px}.fly-places:empty{display:none}.fly-find .fly-when{grid-column:1/-1;-webkit-appearance:none;appearance:none;min-height:46px}
+.fly-places button{background:#F1F4F3;color:var(--ink);padding:10px 12px;font-size:15px;line-height:1.3}
+.fly-places small{display:block;font-weight:400;color:var(--muted)}
+.fly-opts{display:grid;gap:8px;margin-top:12px}
+.fly-opts button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:30px 1fr auto;gap:2px 11px;align-items:center;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;transition:scale .14s cubic-bezier(.23,1,.32,1)}
+.fly-opts button:active{scale:.98}
+.fly-opts svg{width:28px;height:28px;grid-row:1/3;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fly-opts b{font-size:16px;line-height:1.2}.fly-opts em{font-style:normal;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fly-opts small{font-size:13.5px;line-height:1.35;color:var(--muted)}.fly-opts small+small{text-align:right;color:var(--ink);font-weight:700}
+@media (hover:hover) and (pointer:fine){.fly-opts button:hover{border-color:var(--ink)}}
+.fly-steps li small{display:block;color:var(--muted);font-size:13.5px}
+.fly-note{margin:10px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+.fly-more{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px}.fly-more a{font-weight:700;font-size:14.5px;color:var(--red-ink)}
+.fly-ride{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#0E2A2F;border:3px solid #fff;box-sizing:border-box;box-shadow:0 5px 16px rgba(14,42,47,.45)}
+.fly-ride svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:760px){.fly-card{left:10px;width:calc(100% - 20px);bottom:calc(10px + env(safe-area-inset-bottom,0px));max-height:64%}.fly .maplibregl-ctrl-bottom-right{bottom:auto;top:176px}.fly.moving .fly-card{padding:12px 14px}.fly.moving .fly-who{grid-template-columns:44px 1fr}.fly.moving .fly-who .fl{width:44px;height:44px}.fly.moving .fly-who .fl img{width:36px;height:36px}.fly.moving .fly-deal{display:none}}
 @media (prefers-reduced-motion:reduce){.fly-dot::after,.fly-pin.drop i{animation:none}}`;
 
+  const svg = d => `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="${d}"/></svg>`;
   const ARROWS = {
     left: 'M20 25V14a4 4 0 0 0-4-4H6m5-6L5 10l6 6', right: 'M8 25V14a4 4 0 0 1 4-4h10m-5-6 6 6-6 6', straight: 'M14 25V4m-7 7 7-7 7 7',
     back: 'M20 25V11a6 6 0 0 0-12 0v10m-5-5 5 5 5-5', arrive: 'M14 26s8-8 8-14a8 8 0 0 0-16 0c0 6 8 14 8 14Zm0-11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z' };
-  const arrow = k => `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="${ARROWS[k]}"/></svg>`;
+  const MODE = {
+    walk: 'M15.5 6.2a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM9 26l3.5-8 -1-4.5L14 9l3 3.5 4 1M12.5 18l4 2.5L18 26M14 9l-4.500 2L8 15',
+    bus: 'M6 5h16a2 2 0 0 1 2 2v14H4V7a2 2 0 0 1 2-2ZM4 14h20M8 21v3m12-3v3M8 17.600h.1m11.800 0h.1', train: 'M9 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM5 13h18M9 21l-3 4m13-4 3 4M9.500 17h.1m8.800 0h.1',
+    plane: 'M14 2.500c1.300 0 2 1.700 2 3.700v4.600l9 5.600v2.300l-9-2.800v5.300l2.600 2v1.800L14 24l-4.600 1v-1.800l2.600-2v-5.300l-9 2.800v-2.300l9-5.600V6.200c0-2 .7-3.700 2-3.700Z',
+    boat: 'M5 15l9-3 9 3-2.500 7h-13ZM8 14V8h12v6M14 8V4M3 25c2 0 2-1.500 4-1.500S9.500 25 11.500 25s2-1.500 4-1.500S18 25 20 25s2-1.500 4-1.500', car: 'M4 19v-5l3-7h14l3 7v5ZM4 14h20M7 19v3m14-3v3M8 16.700h.1m11.800 0h.1' };
+  MODE.coach = MODE.metro = MODE.tram = null; MODE.coach = MODE.bus; MODE.metro = MODE.tram = MODE.train;
+  const SPK = on => svg('M4 11v6h4l6 5V6l-6 5Z' + (on ? 'M18 10a5.500 5.500 0 0 1 0 8m3-11a10 10 0 0 1 0 14' : 'M19 11l6 6m0-6-6 6'));
+
+  /* The voice. Uses the device's own voice, slightly flattened so it sounds like a sat nav. On/off is remembered on this device only. */
+  const synth = window.speechSynthesis, KEY = 'fly-voice'; let voiceOn = true; try { voiceOn = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
+  const hush = () => { if (synth) synth.cancel(); };
+  const speak = t => { window.__flySaid && window.__flySaid.push(t); if (!synth || !voiceOn || !t) return; synth.cancel(); const u = new SpeechSynthesisUtterance(t), v = synth.getVoices().filter(x => /^en/i.test(x.lang)); u.lang = 'en-GB'; u.voice = v.find(x => /en.GB/i.test(x.lang)) || v[0] || null; u.rate = 1.08; u.pitch = .75; synth.speak(u); };
+  const prime = () => { if (synth && voiceOn && !synth.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } }; // iPhones only allow speech that starts from a tap
+  const need = t => voiceOn && synth ? 900 + t.length * 62 : 0;  // ms one sentence takes
 
   let libs = null;
   const loadLibs = () => libs || (libs = new Promise((res, rej) => {
@@ -68,6 +122,110 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LIB + 'css'; document.head.appendChild(l);
     const s = document.createElement('script'); s.src = LIB + 'js'; s.onload = res; s.onerror = () => { libs = null; rej(new Error('map')); }; document.head.appendChild(s);
   }));
+  async function get(url, ms = 14000) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, { signal: c.signal, referrerPolicy: 'strict-origin' }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } }
+
+  /* ---------- Finding the ways ---------- */
+  const fx = p => p.map(x => x.toFixed(5)).join(',');
+  const osrm = async (kind, a, b, steps) => { const r = (await get(`https://routing.openstreetmap.de/routed-${kind}/route/v1/${kind === 'foot' ? 'foot' : 'driving'}/${fx(a)};${fx(b)}?overview=${steps ? 'full' : 'simplified'}&geometries=geojson&steps=${!!steps}`)).routes[0]; if (!r || r.geometry.coordinates.length < 2) throw 0; return r; };
+  const cache = {};
+  const transit = (a, b, when, extra = '') => { const k = [fx(a), fx(b), Math.round(when / 3e5), extra].join(); return cache[k] || (cache[k] = get(`https://api.transitous.org/api/v5/plan?fromPlace=${a[1].toFixed(5)},${a[0].toFixed(5)}&toPlace=${b[1].toFixed(5)},${b[0].toFixed(5)}&numItineraries=4&time=${new Date(when).toISOString().slice(0, 19)}Z${extra}`).then(d => d.itineraries || []).catch(() => [])); };
+  const KIND = m => /^WALK/.test(m) ? 'walk' : /FERRY/.test(m) ? 'boat' : /AIRPLANE/.test(m) ? 'plane' : /COACH/.test(m) ? 'coach' : /BUS/.test(m) ? 'bus' : /TRAM|FUNICULAR|AERIAL|CABLE/.test(m) ? 'tram' : /SUBWAY|METRO|SUBURBAN/.test(m) ? 'metro' : 'train';
+  const NAME = { bus: 'Bus', coach: 'Coach', tram: 'Tram', metro: 'Metro', train: 'Train', boat: 'Ferry', plane: 'Flight' };
+  const tidy = s => (x => /[a-z]/.test(x) ? x : x.toLowerCase().replace(/(^|[\s\-(/'])[a-z]/g, c => c.toUpperCase()))(String(s || '').replace(/\s*\((?=[^)]*(Coach|Bus|Stand|Stop)).*?\)/i, '').replace(/ (Rail|Underground|Railway) Station$/i, '').replace(/\s+/g, ' ').trim());
+  const clean = l => { const k = KIND(l.mode), no = (l.routeShortName || '').trim(), co = (l.agencyName || '').replace(/-gb$/i, '').trim();
+    if (k === 'bus' && no) return 'Bus ' + no; if (k === 'coach') return co ? co + ' coach' : 'Coach'; if (k === 'train') return /->/.test(co) || !co ? (/HIGHSPEED/.test(l.mode) && /eurostar/i.test(no) ? 'Eurostar' : 'Train') : /eurostar/i.test(no + co) ? 'Eurostar' : co + ' train'; return no && no.length < 14 ? no + ' ' + NAME[k].toLowerCase() : NAME[k]; };
+  function legsOf(it, names) {
+    const out = it.legs.map((l, i) => { const k = KIND(l.mode), g = l.legGeometry, pts = g && g.points ? thin(decode(g.points, g.precision || 6), 260) : [];
+      return { kind: k, name: k === 'walk' ? 'Walk' : clean(l), from: l.from.name === 'START' ? names[0] : tidy(l.from.name), to: l.to.name === 'END' ? names[1] : tidy(l.to.name), secs: l.duration, dep: +new Date(l.startTime), arr: +new Date(l.endTime), tz: l.from.tz, tz2: l.to.tz, m: l.distance, first: !i,
+        pts: pts.length > 1 ? pts : [[l.from.lon, l.from.lat], [l.to.lon, l.to.lat]] }; });
+    return out.filter((l, i) => l.kind !== 'walk' || i === out.length - 1 || (l.m || dist(l.pts[0], l.pts[l.pts.length - 1])) > 260);
+  }
+  const best = its => its.slice().sort((a, b) => (new Date(a.endTime) - new Date(b.endTime)) + (a.transfers - b.transfers) * 9e5)[0];
+  const span = l => dist(l.pts[0], l.pts[l.pts.length - 1]) / 1000;
+
+  /* Price estimates in pounds [low, high]. Checked 25 Dec 2026: West Yorkshire single £2.50, other English buses up to £3 · trains Manchester £4-25, London from
+     £24 · National Express/FlixBus Manchester £2.50-5, London £10-17 · Eurostar £39-£97 and up · Leeds taxi £3.60 flag, £8.40 for 2 miles. */
+  const inGB = p => p[1] > 50 && p[1] < 60.9 && p[0] > -8 && p[0] < 1.8 && !inIreland(p) && !inMann(p) && !(p[1] < 51 && p[0] > 1.4);
+  const inIreland = p => p[1] > 51.3 && p[1] < 55.45 && p[0] < -5.42 && p[0] > -10.7 && !(p[1] > 55.24 && p[0] > -6);
+  const inMann = p => p[1] > 54 && p[1] < 54.45 && p[0] > -4.9 && p[0] < -4.25;
+  const inWY = p => p[1] > 53.5 && p[1] < 53.96 && p[0] > -2.2 && p[0] < -1.2;
+  function fare(legs) {
+    let lo = 0, hi = 0, rail = 0, coach = 0, abroad = 0;
+    legs.forEach(l => { const a = l.pts[0], b = l.pts[l.pts.length - 1], km = span(l), gb = inGB(a) && inGB(b);
+      if (l.kind === 'walk') return;
+      if (l.kind === 'train') { if (/Eurostar/i.test(l.name)) { lo += 39; hi += 160; } else if (gb) rail += km; else abroad += km; }
+      else if (l.kind === 'coach') coach += km;
+      else if (l.kind === 'boat') { lo += 20; hi += 90; }
+      else if (l.kind === 'bus' && gb) { const w = inWY(a) && inWY(b); lo += w ? 2.5 : 2; hi += w ? 2.5 : 3; }
+      else { lo += 1; hi += km > 15 ? 6 : 4; } });
+    if (rail) { lo += Math.max(2.5, 1 + .08 * rail); hi += 8 + .3 * rail; }
+    if (coach) { lo += 2 + .028 * coach; hi += 5 + .06 * coach; }
+    if (abroad) { lo += 2 + .05 * abroad; hi += 5 + .2 * abroad; }
+    return [lo, hi];
+  }
+  const taxi = m => { const x = 3.6 + 2.4 * Math.max(0, m / 1609 - .1); return [x * .85, x * 1.35]; };
+  const money = r => { if (!r) return ''; if (!r[1]) return 'Free'; const f = v => v < 20 ? Math.round(v) : Math.round(v / 5) * 5, c = v => v.toLocaleString('en-GB'), a = f(r[0]), b = f(r[1]); return r[0] === r[1] ? '£' + (r[0] % 1 ? r[0].toFixed(2) : r[0]) : a === b ? '£' + a : `£${c(a)}–£${c(b)}`; };
+  const flightFare = km => km < 1500 ? [20, 150] : km < 4000 ? [40, 250] : km < 7000 ? [170, 500] : km < 9500 ? [200, 600] : km < 12500 ? [245, 700] : [400, 1100];
+
+  /* Boats that beat going round. rail = [low, high] when one train-and-ferry ticket covers the whole trip. */
+  const BOATS = [
+    { on: p => inIreland(p) && p[1] > 54.1 && p[0] > -7.6, co: 'Stena Line', a: [-5.9045, 54.6215], an: 'Belfast ferry port', b: [-3.0138, 53.3946], bn: 'Birkenhead', secs: 28800, fare: [19, 99], url: 'https://www.stenaline.co.uk/' },
+    { on: p => inIreland(p) && !(p[1] > 54.1 && p[0] > -7.6), co: 'Irish Ferries or Stena Line', a: [-6.2010, 53.3478], an: 'Dublin Port', b: [-4.6310, 53.3078], bn: 'Holyhead', secs: 11700, rail: [49, 60], url: 'https://www.stenaline.ie/rail-and-sail' },
+    { on: inMann, co: 'Isle of Man Steam Packet', a: [-4.4700, 54.1480], an: 'Douglas', b: [-2.9130, 54.0330], bn: 'Heysham', secs: 13500, fare: null, url: 'https://www.steam-packet.com/' },
+    { on: p => p[1] > 50.3 && p[1] < 53.6 && p[0] > 2.5 && p[0] < 7.2, co: 'P&O overnight', a: [4.1200, 51.9550], an: 'Rotterdam Europoort', b: [-.3470, 53.7440], bn: 'Hull', secs: 40500, fare: [29, 220], url: 'https://www.poferries.com/' }];
+  /* Live flight prices: Trip.com has no free price feed and blocks automated reading, so we open its own results for this route and date. */
+  const flightLinks = (a, b, t) => { const day = new Date(Math.max(t, Date.now() + 864e5)).toISOString().slice(0, 10); return [{ t: 'See live flights on Trip.com', u: `https://uk.trip.com/flights/showfarefirst?dcity=${a.toLowerCase()}&acity=${b.toLowerCase()}&ddate=${day}&triptype=ow&class=y&quantity=1&curr=GBP` }, { t: 'Compare on Google Flights', u: 'https://www.google.com/travel/flights?curr=GBP&q=' + encodeURIComponent(`Flights from ${a} to ${b} on ${day} oneway`) }]; };
+  let airports = null; const loadAirports = () => airports || (airports = get(BASE + 'airports.json?v=1').catch(e => { airports = null; throw e; }));
+
+  /* Getting between a place and a port or airport: public transport if there is any, otherwise by taxi/road. */
+  async function ground(a, b, when, names) {
+    if (dist(a, b) < 400) return [];
+    const d = dist(a, b), fine = (x, t) => x && x.duration < Math.max(5400, d / 6) && new Date(x.endTime) - t < 8 * 36e5; let it, shift = 0;
+    // These trips are "the quickest it could take", so if nothing runs at that hour or on that holiday, use the same hour on one of the next days.
+    for (const k of [0, 1, 3]) { const t = when + k * 864e5 + (k && new Date(when).getUTCHours() < 7 ? 6 * 36e5 : 0); it = best((await transit(a, b, t)).filter(x => fine(x, t))); if (it) { shift = t - when; break; } }
+    if (it) { const L = legsOf(it, names).map(l => ({ ...l, dep: l.dep - shift, arr: l.arr - shift })), port = /airport/i; return L.filter((l, i) => !(l.kind === 'walk' && L.length > 1 && ((i === L.length - 1 && port.test(names[1])) || (i === 0 && port.test(names[0]))))); }
+    try { const r = await osrm('car', a, b); return [{ kind: 'car', name: 'Taxi or lift', from: names[0], to: names[1], secs: r.duration, dep: when, arr: when + r.duration * 1000, m: r.distance, pts: thin(r.geometry.coordinates, 260) }]; }
+    catch (e) { return [{ kind: 'car', name: 'Get to', from: names[0], to: names[1], secs: d / 14, dep: when, arr: when + d / 14 * 1000, m: d, pts: arc(a, b, 8) }]; }
+  }
+  const groundFare = l => { const c = l.filter(x => x.kind === 'car').reduce((s, x) => s + x.m, 0), f = fare(l.filter(x => x.kind !== 'car')); if (c) { const t = taxi(c); f[0] += t[0]; f[1] += t[1]; } return f; };
+  const add = (...r) => r.every(Boolean) ? r.reduce((s, x) => [s[0] + x[0], s[1] + x[1]]) : null;
+  const done = o => { const f = o.legs[0], l = o.legs[o.legs.length - 1]; o.dep = f.dep; o.arr = l.arr; o.secs = (o.arr - o.dep) / 1000; return o; };
+
+  async function options(from, end, label, name) {
+    const now = when(), d = dist(from, end), gb = inGB(from), names = [label === 'you' ? 'where you are' : label, name], jobs = [], pt = x => x.map(v => +v.toFixed(5)).join(',');
+    const gm = m => `https://www.google.com/maps/dir/?api=1${label === 'you' ? '' : `&origin=${from[1]},${from[0]}`}&destination=${end[1]},${end[0]}&travelmode=${m}`;
+    if (d < 9000) jobs.push(osrm('foot', from, end, true).then(r => ({ id: 'walk', icon: 'walk', title: 'Walk', secs: r.duration, dep: now, arr: now + r.duration * 1000, fare: [0, 0], route: r, legs: [], sum: metres(r.distance), links: [{ t: 'Open in Google Maps', u: gm('walking') }] })));
+    if (d > 700) {
+      const ask = async t => { const [a, b] = await Promise.all([d < 2.5e6 ? transit(from, end, t) : [], gb && d > 30000 ? transit(from, end, t, '&transitModes=COACH,BUS,SUBWAY,TRAM') : []]); return a.concat(b).filter(it => it.legs.some(l => l.mode !== 'WALK') && it.duration <= Math.max(3.5 * 3600, d / 1000 * 75)); };
+      jobs.push((async () => { // no service (Christmas Day, middle of the night)? Look at the next two mornings.
+        let its = await ask(now); for (let k = 1; k < 3 && !its.length && d < 2.5e6; k++) { const t = new Date(now + k * 864e5); t.setUTCHours(8, 0, 0, 0); its = await ask(+t); } return its; })().then(its => {
+        const by = {};
+        its.forEach(it => { const L = legsOf(it, names), main = L.filter(l => l.kind !== 'walk').sort((x, y) => span(y) - span(x))[0]; if (!main) return; const key = main.kind === 'coach' ? 'coach' : /train/.test(main.kind) ? 'train' : 'bus'; (by[key] = by[key] || []).push(it); });
+        return Object.keys(by).map(k => { const it = best(by[k]), L = legsOf(it, names), rides = L.filter(l => l.kind !== 'walk');
+          return done({ id: k, icon: k, title: k === 'bus' ? (rides.length > 1 ? 'Public transport' : rides[0].name) : rides.some(l => l.name === 'Eurostar') ? 'Eurostar and train' : NAME[k], fare: fare(L), legs: L, sum: rides.length > 1 ? (rides.length - 1) + (rides.length > 2 ? ' changes' : ' change') : 'Direct', timed: true,
+            links: [{ t: 'Check times and tickets', u: gm('transit') }].concat(k === 'train' && gb ? [{ t: 'National Rail fares', u: 'https://www.nationalrail.co.uk/' }] : k === 'coach' ? [{ t: 'National Express', u: 'https://www.nationalexpress.com/' }, { t: 'FlixBus', u: 'https://www.flixbus.co.uk/' }] : []) }); });
+      }));
+    }
+    if (gb && d > 700 && d < 8e5) jobs.push(osrm('car', from, end).then(r => { const far = r.distance > 60000, km = r.distance / 1000;
+      return { id: 'car', icon: 'car', title: far ? 'Drive' : 'Taxi', dep: now, arr: now + r.duration * 1000, secs: r.duration, fare: far ? [km * .12, km * .18] : taxi(r.distance), sum: metres(r.distance), fuel: far,
+        legs: [{ kind: 'car', name: far ? 'Drive' : 'Taxi', from: names[0], to: names[1], secs: r.duration, dep: now, arr: now + r.duration * 1000, m: r.distance, pts: thin(r.geometry.coordinates, 400) }], links: [{ t: 'Open in Google Maps', u: gm('driving') }] }; }));
+    const boat = BOATS.find(b => b.on(from));
+    if (boat) jobs.push((async () => {
+      const a = await ground(from, boat.a, now, [names[0], boat.an]), sail = (a.length ? a[a.length - 1].arr : now) + 54e5, land = sail + boat.secs * 1000, b = await ground(boat.b, end, land + 18e5, [boat.bn, name]);
+      return done({ id: 'boat', icon: 'boat', title: b.some(l => l.kind === 'train') ? 'Ferry and train' : 'Ferry', rough: true, legs: [...a, { kind: 'boat', name: boat.co + ' ferry', from: boat.an, to: boat.bn, secs: boat.secs, dep: sail, arr: land, pts: arc(boat.a, boat.b, 40) }, ...b], fare: boat.rail ? add(groundFare(a), boat.rail) : add(groundFare(a), boat.fare, groundFare(b)), sum: `${boat.an} to ${boat.bn}`, links: [{ t: 'Sailing times and tickets', u: boat.url }] });
+    })());
+    if ((d > 6e5 || inIreland(from) || inMann(from))) jobs.push((async () => {
+      const list = await loadAirports(), short = d < 5e5 || (from[1] > 52.2 && from[1] < 52.5 && from[0] > 4.5 && from[0] < 5.1), into = short ? { c: 'LBA', n: 'Leeds Bradford Airport', p: [-1.6600, 53.8689] } : { c: 'MAN', n: 'Manchester Airport', p: [-2.2725, 53.3650] };
+      const near = list.map(x => ({ c: x[0], n: x[1], p: [x[3], x[2]], big: x[4], d: dist(from, [x[3], x[2]]) + (x[4] ? 0 : 70000) })).sort((x, y) => x.d - y.d)[0]; if (dist(near.p, into.p) < 120000) throw 0;
+      const km = dist(near.p, into.p) / 1000, long = km > 3500, a = await ground(from, near.p, now, [names[0], near.n]), off = (a.length ? a[a.length - 1].arr : now) + (long ? 3 : 2) * 36e5, air = (km / 830 + .6) * 3600, land = off + air * 1000, b = await ground(into.p, end, land + (short ? 27e5 : 36e5), [into.n, name]);
+      return done({ id: 'plane', icon: 'plane', title: 'Fly', rough: true, long, legs: [...a, { kind: 'plane', name: 'Flight', from: `${near.n} (${near.c})`, to: `${into.n} (${into.c})`, secs: air, dep: off, arr: land, pts: arc(near.p, into.p), m: km * 1000, wait: long ? 3 : 2 }, ...b], fare: add(groundFare(a), flightFare(km), groundFare(b)), sum: `${near.c} to ${into.c}`,
+        links: flightLinks(near.c, into.c, off) });
+    })());
+    let out = (await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => [])))).flat();
+    const w = out.find(o => o.id === 'walk'); if (w) out = out.filter(o => !(o.timed && (o.secs > w.secs * 1.3 || (o.arr > w.arr + 6e5 && o.dep < now + 3 * 36e5)))); // waiting for a bus that arrives after you'd have walked there
+    const air = out.find(o => o.id === 'plane'); if (air) out = out.filter(o => !(o.timed && o.secs > air.secs * 2.5));
+    return out.sort((x, y) => x.secs - y.secs);
+  }
 
   /* Turn the route service's many small steps into the few turns a person needs. Each has `at` = metres from the start. */
   function plan(route, name) {
@@ -85,15 +243,21 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     out.push({ at: route.distance, way: 'arrive', street: '', text: name });
     return out;
   }
+  const measure = pts => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i])); return { pts, cum, total: cum[cum.length - 1] || 1 }; };
+  function walkSeg(route, name) { const g = measure(route.geometry.coordinates), k = g.total / (route.distance || g.total); return { ...g, kind: 'walk', steps: plan(route, name).map(s => ({ ...s, at: s.at * k })), secs: route.duration, m: route.distance }; }
+  const sayStep = (s, left, now) => s.way === 'arrive' ? (now ? `You have arrived at ${s.text}.` : `In ${spoken(left)}, you will arrive at ${s.text}.`) : (now ? '' : `In ${spoken(left)}, `) + (s.way === 'straight' ? `continue straight along ${s.street}` : `${now ? s.text : s.text.toLowerCase()}${s.street ? ' onto ' + s.street : ''}`) + (now ? ' now.' : '.');
 
-  let dlg = null, map = null, run = 0, trip = null;
+  /* ---------- The dialog ---------- */
+  let dlg = null, map = null, run = 0, trip = null, ctx = null, lock = null, watch = null;
+  function stopLive() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; if (lock) lock.release().catch(() => {}); lock = null; }
   function build() {
     dlg = document.createElement('dialog'); dlg.className = 'fly'; document.body.appendChild(dlg);
-    dlg.addEventListener('close', () => { run++; if (map) { map.remove(); map = null; } trip = null; dlg.textContent = ''; document.documentElement.classList.remove('noscroll'); });
+    dlg.addEventListener('close', () => { run++; hush(); stopLive(); if (map) { map.remove(); map = null; } trip = ctx = null; dlg.textContent = ''; dlg.classList.remove('moving'); document.documentElement.classList.remove('noscroll'); });
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   }
   const $ = s => dlg.querySelector(s);
-  const pad = () => { const w = dlg.clientWidth, h = dlg.clientHeight; return w <= 760 ? { top: 110, bottom: Math.min(h * .5, ($('.fly-card')?.offsetHeight || 200) + 20), left: 0, right: 0 } : { top: 60, bottom: 0, left: Math.min(300, w * .28), right: 0 }; };
+  const pad = () => { const w = dlg.clientWidth, h = dlg.clientHeight; return w <= 760 ? { top: 120, bottom: Math.min(h * .5, ($('.fly-card')?.offsetHeight || 200) + 20), left: 0, right: 0 } : { top: 60, bottom: 0, left: Math.min(300, w * .28), right: 0 }; };
+  const say = t => { const s = $('.fly-say'); if (s) { s.hidden = !t; s.textContent = t; } };
 
   window.flyThere = async function (to) {
     if (!dlg) build();
@@ -102,31 +266,40 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     dlg.setAttribute('aria-label', 'Directions to ' + to.name);
     dlg.innerHTML = `<div class="fly-map"></div>
       <div class="fly-turn" hidden></div>
+      <button class="fly-v" type="button"></button>
       <button class="fly-x" type="button" aria-label="Close directions">×</button>
       <div class="fly-card"><div class="fly-who"><span class="fl" style="background:${esc(to.tint)}"><img src="${esc(to.logo)}" alt=""></span><div><h3>${esc(to.name)}</h3><p class="fly-sub">${esc(to.type)}</p></div></div>
         ${to.deals ? `<p class="fly-deal">${esc(to.deals)}</p>` : ''}
-        <p class="fly-say" role="status">Where are you starting from?</p>
+        <p class="fly-say" role="status"></p>
+        <div class="fly-opts" hidden></div>
         <div class="fly-go"></div>
-        <details class="fly-steps" hidden><summary>All the turns</summary><ol></ol></details>
+        <form class="fly-find"><label for="fly-q">Or start from anywhere in the world</label><input id="fly-q" type="text" autocomplete="off" enterkeyhint="search" placeholder="Town, postcode or airport"><button>Find</button><div class="fly-places"></div><label for="fly-when">Leaving on (empty means now)</label><input class="fly-when" id="fly-when" type="datetime-local"></form>
+        <details class="fly-steps" hidden><summary>The whole journey</summary><ol></ol></details>
+        <div class="fly-more" hidden></div>
+        <p class="fly-note" hidden></p>
         <a class="fly-g" href="${esc(to.maps)}" target="_blank" rel="noopener">Open in Google Maps</a>
-        <p class="fly-priv">Your location goes to a free map service just to draw the route. We don't see it or keep it.</p></div>`;
+        <p class="fly-priv">Your location goes to free map services just to work out the route. We don't see it or keep it.</p></div>`;
     $('.fly-x').addEventListener('click', () => dlg.close());
+    const vb = $('.fly-v'), paint = () => { vb.innerHTML = SPK(voiceOn) + (voiceOn ? 'Voice on' : 'Voice off'); vb.setAttribute('aria-pressed', voiceOn); vb.setAttribute('aria-label', 'Voice directions'); }; paint(); vb.hidden = !synth; if (!synth) vb.style.display = 'none';
+    vb.addEventListener('click', () => { voiceOn = !voiceOn; try { localStorage.setItem(KEY, voiceOn ? 'on' : 'off'); } catch (e) {} paint(); if (voiceOn) speak(vb.dataset.last || 'Voice on.'); else hush(); });
     if (!dlg.open) { dlg.showModal(); document.documentElement.classList.add('noscroll'); }
     count('fly-open');
     const end = [to.ll[1], to.ll[0]];
     map = new maplibregl.Map({ container: $('.fly-map'), style: 'https://tiles.openfreemap.org/styles/positron', center: end, zoom: 15.6, pitch: 58, bearing: -20, maxPitch: 70, attributionControl: false, fadeDuration: 100 });
-    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Routes: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a>' }), 'bottom-right');
+    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Routes: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a> · Timetables: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>' }), 'bottom-right');
     map.setPadding(pad());
     const el = document.createElement('div'); el.className = 'fly-pin drop'; el.innerHTML = `<i style="background:${esc(to.tint)}"><img src="${esc(to.logo)}" alt=""></i>`;
     new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat(end).addTo(map);
     const mine = map;
     const ready = new Promise(res => map.on('load', () => { if (mine === map) dress(); res(); }));
     if (!calm()) map.once('idle', () => { if (mine === map && !trip) map.easeTo({ bearing: 25, zoom: 16.3, duration: 9000, easing: t => 1 - (1 - t) ** 2 }); });
-    choices(to, end, ready);
+    ctx = { to, end, ready }; choices();
   };
 
+  const COL = ['match', ['get', 'k'], 'walk', '#D9343E', 'plane', '#2F6FB0', 'boat', '#2F6FB0', 'car', '#B7791F', '#146C78'];
   function dress() {
     const set = (l, p, v) => { if (map.getLayer(l)) map.setPaintProperty(l, p, v); };
+    try { map.setProjection({ type: 'globe' }); map.setSky({ 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, .7, 5, .4, 7, 0] }); } catch (e) {}
     set('background', 'background-color', '#EDF0EE'); set('park', 'fill-color', '#CFE6CF'); set('landcover_wood', 'fill-color', '#BFDDC1'); set('water', 'fill-color', '#A9CFE0');
     set('landuse_residential', 'fill-color', '#EDF0EE'); set('highway_minor', 'line-color', '#ffffff'); set('highway_path', 'line-color', '#ffffff');
     map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: .22, position: [1.3, 210, 35] });
@@ -134,105 +307,198 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     const label = map.getStyle().layers.find(l => l.type === 'symbol');
     map.addLayer({ id: 'b3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, filter: ['!=', ['get', 'hide_3d'], true],
       paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#FFFFFF', 20, '#F4F1EA', 60, '#E9E5DC'], 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .9 } }, label && label.id);
-    map.addSource('way', { type: 'geojson', data: line([]) });
-    const w = f => ['interpolate', ['linear'], ['zoom'], 13, 5 * f, 17, 12 * f, 19, 22 * f];
-    map.addLayer({ id: 'way-edge', type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': w(1.6) } }, label && label.id);
-    map.addLayer({ id: 'way', type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#D9343E', 'line-width': w(1) } }, label && label.id);
+    ['plan', 'way'].forEach(s => map.addSource(s, { type: 'geojson', data: lines([]) }));
+    const w = f => ['interpolate', ['linear'], ['zoom'], 2, 3 * f, 13, 5 * f, 17, 12 * f, 19, 22 * f], round = { 'line-cap': 'round', 'line-join': 'round' }, at = label && label.id;
+    map.addLayer({ id: 'plan', type: 'line', source: 'plan', layout: round, paint: { 'line-color': COL, 'line-width': w(.6), 'line-opacity': .32 } }, at);
+    map.addLayer({ id: 'way-edge', type: 'line', source: 'way', layout: round, paint: { 'line-color': '#fff', 'line-width': w(1.6) } }, at);
+    map.addLayer({ id: 'way', type: 'line', source: 'way', layout: round, paint: { 'line-color': COL, 'line-width': w(1) } }, at);
   }
-  const line = c => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } });
+  const lines = a => ({ type: 'FeatureCollection', features: a.filter(x => x.pts.length > 1).map(x => ({ type: 'Feature', properties: { k: x.kind }, geometry: { type: 'LineString', coordinates: x.pts } })) });
+  const paintWay = a => { const s = map && map.getSource('way'); if (s) s.setData(lines(a)); }, paintPlan = a => { const s = map && map.getSource('plan'); if (s) s.setData(lines(a)); };
 
-  function choices(to, end, ready) {
-    const go = $('.fly-go');
+  /* The chosen travel date, or now. Everything (timetables, flight links) follows it. */
+  const when = () => { const v = $('#fly-when') && $('#fly-when').value, t = v ? +new Date(v) : 0; return Math.max(Date.now(), t || 0); };
+  const later = () => when() - Date.now() > 6e4;
+
+  /* Step 1: where from */
+  function choices() {
+    run++; hush(); stopLive(); dlg.classList.remove('moving'); $('.fly-turn').hidden = true;
+    if (trip && trip.dot) trip.dot.remove(); trip = null; paintWay([]); paintPlan([]);
+    $('.fly-opts').hidden = $('.fly-steps').hidden = $('.fly-more').hidden = $('.fly-note').hidden = true; $('.fly-g').hidden = $('.fly-priv').hidden = $('.fly-find').hidden = false; $('.fly-places').textContent = '';
+    if ($('.fly-deal')) $('.fly-deal').hidden = false; $('.fly-sub').textContent = ctx.to.type;
+    say('Where are you starting from?');
+    const go = $('.fly-go'); go.inert = false; go.hidden = false;
     go.innerHTML = '<button class="main" type="button" data-f="me">From where I am</button><button type="button" data-f="uni">From the Union</button><button type="button" data-f="station">From the station</button>';
-    go.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.f === 'me') locate(to, end, ready); else start(to, end, [PLACES[b.dataset.f].ll[1], PLACES[b.dataset.f].ll[0]], PLACES[b.dataset.f].label, ready); };
+    go.onclick = e => { const b = e.target.closest('button'); if (!b) return; prime();
+      if (b.dataset.f === 'me') locate(); else { const p = PLACES[b.dataset.f]; compare([p.ll[1], p.ll[0]], p.label, b.dataset.f); } };
+    $('.fly-find').onsubmit = find;
+    const wi = $('#fly-when'), iso = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16); wi.min = iso(Date.now()); wi.max = iso(Date.now() + 330 * 864e5);
   }
-  const say = (t) => { const s = $('.fly-say'); if (s) { s.hidden = !t; s.textContent = t; } };
-
-  function locate(to, end, ready) {
+  function locate() {
     const id = run;
-    if (!navigator.geolocation) return say("This browser can't share your location. Pick a starting point below, or use Google Maps.");
+    if (!navigator.geolocation) return say("This browser can't share your location. Type where you are below instead.");
     say('Finding you… tap Allow if your phone asks.');
-    navigator.geolocation.getCurrentPosition(p => {
-      if (id !== run) return;
-      const me = [p.coords.longitude, p.coords.latitude], d = dist(me, end);
-      if (d > MAX_WALK) return say(`You're about ${Math.round(d / 1000)} km away, too far to walk lah. Google Maps can find you a bus or train, or start from the station.`);
-      start(to, end, me, 'you', ready);
-    }, () => { if (id === run) say("We couldn't get your location. Pick a starting point below, or use Google Maps."); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    navigator.geolocation.getCurrentPosition(p => { if (id === run) compare([p.coords.longitude, p.coords.latitude], 'you', 'me'); },
+      () => { if (id === run) say("We couldn't get your location. Type where you are below, or pick a starting point."); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
-
-  async function start(to, end, from, label, ready) {
-    const id = run; say('Finding the way…'); $('.fly-go').inert = true;
-    let route;
+  async function find(e) {
+    e.preventDefault(); prime(); const q = $('#fly-q').value.trim(), box = $('.fly-places'), id = run; if (q.length < 2) return;
+    $('#fly-q').blur(); box.textContent = 'Looking…'; let list = [];
     try {
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
-      const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from.map(x => x.toFixed(5))};${end}?overview=full&geometries=geojson&steps=true`, { signal: c.signal, referrerPolicy: 'strict-origin' });
-      clearTimeout(t); route = (await r.json()).routes[0]; if (!route || route.geometry.coordinates.length < 2) throw 0;
-    } catch (e) { if (id === run) { $('.fly-go').inert = false; say("Couldn't find the walking route just now. Google Maps below will still take you there."); } return; }
-    await Promise.race([ready, new Promise(r => setTimeout(r, 9000))]);
+      if (/^[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}$/i.test(q)) { const r = (await get('https://api.postcodes.io/postcodes/' + encodeURIComponent(q.replace(/\s/g, '')))).result; list = [{ n: r.postcode, s: r.admin_district || '', p: [r.longitude, r.latitude] }]; }
+      else { const seen = {}, r = await get(`https://api.transitous.org/api/v1/geocode?language=en&text=${encodeURIComponent(q)}`);
+        const code = /^[a-z]{3}$/i.test(q) && (await loadAirports().catch(() => [])).find(x => x[0] === q.toUpperCase()); if (code) list.push({ n: `${code[1]} (${code[0]})`, s: 'Airport', p: [code[3], code[2]] });
+        const land = c => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c); } catch (x) { return c; } };
+        r.forEach(x => { const area = (x.areas || []).filter(a => a.name !== x.name && a.adminLevel >= 4).map(a => a.name).slice(0, 2).reverse(), s = [...new Set([...area, x.country && land(x.country)].filter(Boolean))].filter(a => a !== x.name).join(', '), k = x.name.toLowerCase() + s; if (!seen[k] && list.length < 4) { seen[k] = 1; list.push({ n: x.name === x.name.toUpperCase() ? x.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : x.name, s, p: [x.lon, x.lat] }); } }); }
+    } catch (x) {}
+    if (id !== run) return; box.textContent = list.length ? '' : "Can't find that place. Try the nearest town or city.";
+    list.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${esc(x.n)}<small>${esc(x.s)}</small>`; b.onclick = () => { prime(); compare(x.p, x.n, 'typed'); }; box.appendChild(b); });
+    if (list.length === 1) box.firstChild.click();
+  }
+
+  /* Step 2: the ways to get there */
+  async function compare(from, label, tag) {
+    const id = ++run, to = ctx.to; count('fly-go-' + tag); $('.fly-go').inert = true; $('.fly-find').hidden = true;
+    say(dist(from, ctx.end) > 6e5 ? 'Checking flights, trains and boats…' : 'Checking walking, buses, trains and taxis…');
+    const list = await options(from, ctx.end, label, to.name); await Promise.race([ctx.ready, wait(9000)]);
     if (id !== run || !map) return;
-    if (!map.getSource('way')) { $('.fly-go').inert = false; return say('The map is slow to load. Try again, or use Google Maps below.'); }
-    count('fly-go-' + (label === 'you' ? 'me' : label === PLACES.uni.label ? 'uni' : 'station'));
-    const pts = route.geometry.coordinates, cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
-    const total = cum[cum.length - 1], k = total / (route.distance || total), steps = plan(route, to.name).map(s => ({ ...s, at: s.at * k }));
-    trip = { to, end, from, label, ready, pts, cum, total, steps, mins: Math.max(1, Math.round(route.duration / 60)) };
-    const sub = $('.fly-sub'); sub.textContent = `${trip.mins} min walk · ${metres(total)} from ${label === 'you' ? 'where you are' : label}`;
-    $('.fly-steps ol').innerHTML = steps.map((s, i) => `<li>${esc(s.way === 'arrive' ? 'Arrive at ' + s.text : s.text + (s.street ? (s.way === 'straight' ? ' along ' : ' onto ') + s.street : ''))}${i < steps.length - 1 ? `, ${metres(steps[i + 1].at - s.at)}` : ''}</li>`).join('');
-    // Google Maps gets the same start and end, for the real walk.
-    $('.fly-g').href = `https://www.google.com/maps/dir/?api=1${label === 'you' ? '' : '&origin=' + encodeURIComponent(label + ', Leeds')}&destination=${encodeURIComponent(new URL(to.maps).searchParams.get('query') || to.ll.join(','))}&travelmode=walking`;
-    fly();
+    $('.fly-go').inert = false;
+    if (!list.length) { $('.fly-find').hidden = false; return say("Couldn't work out a route just now. Google Maps below will still take you there."); }
+    if (!map.getSource('way')) { $('.fly-find').hidden = false; return say('The map is slow to load. Try again, or use Google Maps below.'); }
+    ctx.from = from; ctx.label = label; ctx.list = list; showOptions();
+  }
+  function showOptions() {
+    const id = ++run; hush(); stopLive(); dlg.classList.remove('moving'); $('.fly-turn').hidden = true; if (trip && trip.dot) trip.dot.remove(); trip = {}; paintWay([]);
+    const { list, from, end, label } = ctx, box = $('.fly-opts'), fast = Math.min(...list.map(o => o.secs)), paid = list.filter(o => o.fare && !o.fuel).sort((a, b) => a.fare[1] - b.fare[1])[0];
+    $('.fly-find').hidden = $('.fly-priv').hidden = $('.fly-steps').hidden = $('.fly-more').hidden = $('.fly-g').hidden = true; if ($('.fly-deal')) $('.fly-deal').hidden = true;
+    $('.fly-sub').textContent = `${metres(dist(from, end))} from ${label === 'you' ? 'where you are' : label}`;
+    say(later() ? `Leaving ${new Date(when()).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Pick a way to see the trip.` : 'Pick a way to see the trip.'); box.hidden = false;
+    box.innerHTML = list.map((o, i) => `<button type="button" data-i="${i}">${svg(MODE[o.icon])}<b>${esc(o.title)}${list.length > 1 && o.secs === fast ? ' · fastest' : list.length > 1 && o === paid ? ' · cheapest' : ''}</b><em>${o.rough ? 'from ' : ''}${hm(o.secs)}</em><small>${esc(o.sum)}${o.timed ? ` · leaves ${clock(o.dep, o.legs[0].tz)}, arrives ${clock(o.arr).slice(0, clock(o.dep, o.legs[0].tz).slice(5) === clock(o.arr).slice(5) ? 5 : 99)}` : ''}</small><small>${o.fare ? (o.fare[1] ? 'about ' : '') + money(o.fare) : 'check price'}</small></button>`).join('');
+    const notes = []; if (list.some(o => o.timed)) { const first = Math.min(...list.filter(o => o.timed).map(o => o.dep)); notes.push((first - when() > 6 * 36e5 ? 'Nothing runs before then. ' : '') + 'Train, bus and coach times come from the real timetables for that day.'); } if (list.some(o => o.rough)) notes.push('Flights and ferries: the quickest it could take. Check when they really run.'); notes.push('Prices are estimates for one adult, one way.');
+    const n = $('.fly-note'); n.textContent = notes.join(' '); n.hidden = false;
+    box.onclick = e => { const b = e.target.closest('button'); if (b) { prime(); pick(list[+b.dataset.i]); } };
+    const go = $('.fly-go'); go.innerHTML = '<button type="button" style="grid-column:1/-1">Change start</button>'; go.onclick = choices;
+    paintPlan([{ kind: 'x', pts: dist(from, end) > 3e5 ? arc(from, end) : [from, end] }]);
+    fit([from, end].concat(dist(from, end) > 3e5 ? arc(from, end, 12) : []), calm() ? 0 : 2200);
   }
 
-  const at = d => { const { pts, cum } = trip; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const t = Math.min(1, Math.max(0, (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1))); return { i, p: [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t] }; };
-  function banner(d) {
-    const s = trip.steps.find(x => x.at > d + 4) || trip.steps[trip.steps.length - 1], key = s.way + s.at, b = $('.fly-turn');
-    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = arrow(s.way) + `<div><b>${esc(s.way === 'arrive' ? s.text : s.street || s.text)}</b><span></span></div>`; }
-    b.querySelector('span').textContent = (s.way === 'arrive' ? 'Arriving in ' : s.street && s.way !== 'straight' ? s.text + ' in ' : 'In ') + metres(Math.max(0, s.at - d)); b.hidden = false;
-  }
-
-  function overview(ms) {
-    const b = trip.pts.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(trip.pts[0], trip.pts[0])).extend(trip.end), pd = pad();
-    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    map.fitBounds(b, { padding: { top: pd.top + 40, bottom: pd.bottom + 30, left: pd.left + (pd.left ? 110 : 40), right: 60 }, pitch: 35, bearing: 0, duration: ms, maxZoom: 17 });
-  }
-
-  function fly() {
-    const id = ++run, T = trip; let dot = T.dot;
-    dlg.classList.add('moving'); dlg.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); dlg.querySelector('.maplibregl-ctrl-attrib')?.removeAttribute('open'); $('.fly-steps').hidden = true; $('.fly-priv').hidden = true; $('.fly-g').hidden = true; say('');
-    if (!dot) { const e = document.createElement('div'); e.className = 'fly-dot'; dot = T.dot = new maplibregl.Marker({ element: e }).setLngLat(T.pts[0]).addTo(map); }
-    dot.setLngLat(T.pts[0]);
-    const go = $('.fly-go'); go.inert = false; go.innerHTML = '<button class="main" type="button">Skip to the end</button>';
-    if (calm()) { map.getSource('way').setData(line(T.pts)); overview(0); return arrive(id, true); }
-    go.onclick = () => { if (id === run) { map.stop(); map.getSource('way').setData(line(T.pts)); dot.setLngLat(T.pts[T.pts.length - 1]); arrive(id); } };
-    map.getSource('way').setData(line([]));
-    // 1. Swoop down to the start, 2. follow the route, 3. arrive. Longer walks fly faster, 10 to 20 seconds in all.
-    const look = d => bearing(at(d).p, at(Math.min(T.total, d + Math.max(45, T.total * .05))).p);
-    let brg = look(0); map.stop(); map.setPadding(pad()); banner(0);
-    map.flyTo({ center: T.pts[0], zoom: 17, pitch: 62, bearing: brg, duration: 2800, essential: true });
-    const ms = Math.min(17000, Math.max(8000, T.total * 8)); let t0 = 0, prev = 0, last = 0;
-    const frame = now => {
+  /* Step 3: build the film of that trip, one segment per walk, train, flight... */
+  async function pick(o) {
+    const id = ++run, { to, end, label } = ctx; count('fly-by-' + o.id); say('Getting the trip ready…'); $('.fly-opts').inert = true;
+    const legs = o.legs.slice(), segs = []; let last = null;
+    if (o.route) segs.push(walkSeg(o.route, to.name));
+    else {
+      if (legs[legs.length - 1].kind === 'walk') { last = legs.pop(); try { last.route = await osrm('foot', legs[legs.length - 1].pts.slice(-1)[0], end, true); } catch (e) {} }
       if (id !== run || !map) return;
-      if (!t0) { t0 = prev = now; }
-      const x = Math.min(1, (now - t0) / ms), e = x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2, d = (.35 * x + .65 * e) * T.total, dt = Math.min(100, now - prev); prev = now;
-      const { i, p } = at(d);
-      brg = (brg + turn(brg, d > T.total - 25 ? brg : look(d)) * (1 - Math.exp(-dt / 480)) + 360) % 360;
-      map.jumpTo({ center: p, bearing: brg, pitch: 62, zoom: 17 }); dot.setLngLat(p);
-      if (now - last > 40 || x === 1) { last = now; map.getSource('way').setData(line(T.pts.slice(0, i).concat([p]))); banner(d); }
-      if (x < 1) requestAnimationFrame(frame); else arrive(id);
-    };
-    setTimeout(() => { if (id === run) requestAnimationFrame(frame); }, 3100);
+      legs.forEach(l => { const g = measure(l.pts); segs.push({ ...l, ...g }); });
+      if (last) segs.push(last.route ? { ...walkSeg(last.route, to.name), from: last.from, to: last.to } : { ...last, ...measure(last.pts) });
+    }
+    $('.fly-opts').inert = false;
+    trip = { o, segs, label }; $('.fly-opts').hidden = $('.fly-note').hidden = true; if ($('.fly-deal')) $('.fly-deal').hidden = false;
+    $('.fly-sub').textContent = `${o.title} · ${o.rough ? 'from ' : ''}${hm(o.secs)}${o.fare ? ' · ' + (o.fare[1] ? 'about ' : '') + money(o.fare) : ''}`;
+    const turns = s => s.steps.map((x, i) => `<li>${esc(x.way === 'arrive' ? 'Arrive at ' + x.text : x.text + (x.street ? (x.way === 'straight' ? ' along ' : ' onto ') + x.street : ''))}${i < s.steps.length - 1 ? `, ${metres(s.steps[i + 1].at - x.at)}` : ''}</li>`).join('');
+    $('.fly-steps ol').innerHTML = segs.map(s => s.steps ? (segs.length > 1 ? `<li><b>Walk ${metres(s.m)}</b><small>${hm(s.secs)}</small></li>` : '') + turns(s) : `<li><b>${esc(s.name)}</b> ${s.kind === 'walk' ? '' : esc(s.from) + ' '}to ${esc(s.to)}<small>${o.timed && s.dep ? `${clock(s.dep, s.tz).slice(0, 5)} to ${clock(s.arr, s.tz2).slice(0, 5)} · ` : ''}${hm(s.secs)}${s.kind === 'plane' ? ` in the air${o.long ? ', more with a stop' : ''} · be there ${s.wait} h before` : ''}</small></li>`).join('');
+    const more = $('.fly-more'); more.innerHTML = o.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
+    paintPlan(segs); film();
   }
 
-  function arrive(was, still) {
-    if (was !== run) return; const id = ++run;
-    dlg.classList.remove('moving'); $('.fly-turn').hidden = true; $('.fly-g').hidden = false; $('.fly-steps').hidden = false;
-    say(still ? `Here's the walk from ${trip.label === 'you' ? 'where you are' : trip.label}.` : "And you're there lah. Now for the real walk.");
-    const go = $('.fly-go'); go.innerHTML = `<a class="main" href="${esc($('.fly-g').href)}" target="_blank" rel="noopener">Start walking in Google Maps</a>${still ? '' : '<button type="button" data-a="again">Fly again</button>'}<button type="button" data-a="from">Change start</button>`; $('.fly-g').hidden = true;
-    go.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'again') fly(); else { run++; map.stop(); const t = trip; $('.fly-steps').hidden = true; $('.fly-g').hidden = false; $('.fly-priv').hidden = false; t.dot.remove(); map.getSource('way').setData(line([])); say('Where are you starting from?'); choices(t.to, t.end, t.ready); } };
+  const at = (g, d) => { const { pts, cum } = g; let lo = 1, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < d) lo = m + 1; else hi = m; } const i = lo, t = Math.min(1, Math.max(0, (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1))); return { i, p: [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t] }; };
+  const nextStep = (s, d) => s.steps.find(x => x.at > d + 4) || s.steps[s.steps.length - 1];
+  function banner(s, d) {
+    const b = $('.fly-turn'); let key, icon, top, sub;
+    if (s.steps) { const n = nextStep(s, d); key = n.way + n.at; icon = svg(ARROWS[n.way]); top = n.way === 'arrive' ? n.text : n.street || n.text; sub = (n.way === 'arrive' ? 'Arriving in ' : n.street && n.way !== 'straight' ? n.text + ' in ' : 'In ') + metres(Math.max(0, n.at - d)); }
+    else { key = s.name + s.from; icon = svg(MODE[s.kind]); top = `${s.name} to ${s.to}`; sub = `From ${s.from} · ${hm(s.secs)}`; }
+    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = icon + `<div><b>${esc(top)}</b><span></span></div>`; }
+    b.querySelector('span').textContent = sub; b.hidden = false;
+  }
+  function fit(pts, ms, pitch = 30) {
+    const b = pts.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0])), pd = pad(); map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+    const far = dist(pts[0], pts[pts.length - 1]) > 2e6;
+    if (far) { // show the whole globe, turned to the middle of the trip
+      const w = dlg.clientWidth - pd.left - (pd.left ? 60 : 0), h = dlg.clientHeight - pd.top - pd.bottom, L = arc(pts[0], ctx.end, 2); map.setPadding({ ...pd, top: pd.top, left: pd.left + (pd.left ? 60 : 0) });
+      return map.flyTo({ center: L[1], zoom: Math.log2(Math.min(w, h) * .96 * Math.PI / 512), pitch: 0, bearing: 0, duration: ms, essential: true }); }
+    map.fitBounds(b, { padding: { top: pd.top + 30, bottom: pd.bottom + 20, left: pd.left + (pd.left ? 110 : 40), right: 50 }, pitch: pitch, bearing: 0, duration: ms, maxZoom: 17 });
+  }
+  function marker(kind) { if (trip.dot) trip.dot.remove(); const e = document.createElement('div'); e.className = kind === 'walk' ? 'fly-dot' : 'fly-ride'; if (kind !== 'walk') e.innerHTML = svg(MODE[kind]); return trip.dot = new maplibregl.Marker({ element: e }).setLngLat([0, 0]).addTo(map); }
+  const zoomFor = (s, p) => s.steps ? 17 : Math.max(2.2, Math.min(16.2, Math.log2(78271 * Math.cos(p[1] * rad) * Math.min(1000, dlg.clientWidth) / (s.total * (s.kind === 'plane' ? .75 : .5)))));
+  const legSay = s => s.kind === 'walk' ? `Walk ${spoken(s.total)} to ${s.to}.` : s.kind === 'plane' ? `Fly from ${s.from.replace(/ \(.*/, '')} to ${s.to.replace(/ \(.*/, '')}. About ${hmSay(s.secs)} in the air.` : s.kind === 'car' ? `Go by road to ${s.to}. About ${hmSay(s.secs)}.` : `Take the ${s.name.replace(/^Bus (.*)/, 'number $1 bus')} from ${s.from} to ${s.to}. ${hmSay(s.secs)}.`;
+  const call = t => { const v = $('.fly-v'); if (v) v.dataset.last = t; speak(t); };
+
+  /* Position along a segment for a given time: each stretch between two turns is long enough for the voice to finish its sentence. */
+  function timeline(s) {
+    if (!s.steps) { const t = legSay(s), ms = Math.max(s.kind === 'plane' ? 6500 : 3400, Math.min(6500, s.total / 60), need(t)); return { ms, cues: [{ t: 0, say: t }], pos: x => (x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2) * s.total }; }
+    const base = Math.min(17000, Math.max(8000, s.total * 8)) / s.total, k = [[0, 0]], cues = []; let t = 0, d = 0;
+    s.steps.forEach(x => { if (x.at - d < 1 && x.way !== 'arrive') return; const line = sayStep(x, x.at - d); cues.push({ t, say: line }); t += Math.max((x.at - d) * base, need(line), 350); d = x.at; k.push([t, d]); });
+    return { ms: t, cues, pos: x => { const m = x * t; let i = 1; while (i < k.length - 1 && k[i][0] < m) i++; const f = Math.min(1, (m - k[i - 1][0]) / ((k[i][0] - k[i - 1][0]) || 1)); return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * f; } };
+  }
+
+  async function film() {
+    const id = ++run, T = trip, ok = () => id === run && map;
+    dlg.classList.add('moving'); const at0 = dlg.querySelector('.maplibregl-ctrl-attrib'); if (at0) { at0.classList.remove('maplibregl-compact-show'); at0.removeAttribute('open'); }
+    ['.fly-steps', '.fly-priv', '.fly-g', '.fly-more', '.fly-find'].forEach(s => { $(s).hidden = true; }); say('');
+    const go = $('.fly-go'); go.innerHTML = '<button class="main" type="button">Skip to the end</button>';
+    if (calm()) { paintWay(T.segs); fit(T.segs.flatMap(s => s.pts), 0); return arrive(id, true); }
+    go.onclick = () => { if (id === run) { map.stop(); hush(); paintWay(T.segs); arrive(id, false, true); } };
+    paintWay([]);
+    for (let n = 0; n < T.segs.length; n++) {
+      const s = T.segs[n], first = s.pts[0], zoom = zoomFor(s, first), close = zoom > 13.5, look = d => bearing(at(s, d).p, at(s, Math.min(s.total, d + Math.max(45, s.total * .05))).p);
+      let brg = close ? look(0) : 0; const dot = marker(s.kind); dot.setLngLat(first);
+      const pitch = close ? 62 : zoom > 8 ? 48 : zoom > 5 ? 30 : 0, prevDone = T.segs.slice(0, n);
+      map.stop(); map.setPadding(pad()); banner(s, 0);
+      const hop = n ? 1700 : 2800; map.flyTo({ center: first, zoom, pitch, bearing: brg, duration: hop, essential: true }); await wait(hop + 150); if (!ok()) return;
+      const tl = timeline(s); let cue = 0;
+      await new Promise(res => { let t0 = 0, prev = 0, last = 0;
+        const frame = now => {
+          if (!ok()) return res(); if (!t0) t0 = prev = now;
+          const x = Math.min(1, (now - t0) / tl.ms), d = tl.pos(x), dt = Math.min(100, now - prev); prev = now;
+          while (tl.cues[cue] && now - t0 >= tl.cues[cue].t) call(tl.cues[cue++].say);
+          const { i, p } = at(s, d); if (close) brg = (brg + turn(brg, d > s.total - 25 ? brg : look(d)) * (1 - Math.exp(-dt / 480)) + 360) % 360;
+          map.jumpTo({ center: p, bearing: brg, pitch, zoom }); dot.setLngLat(p);
+          if (s.kind === 'plane') { const e = dot.getElement().firstChild; if (e) e.style.transform = `rotate(${Math.round(look(d))}deg)`; }
+          if (now - last > 45 || x === 1) { last = now; paintWay(prevDone.concat([{ kind: s.kind, pts: s.pts.slice(0, i).concat([p]) }])); banner(s, d); }
+          if (x < 1) requestAnimationFrame(frame); else res();
+        }; requestAnimationFrame(frame); });
+      if (!ok()) return; for (let k = 0; k < 12 && voiceOn && synth && synth.speaking && ok(); k++) await wait(200);
+      if (!ok()) return;
+    }
+    arrive(id);
+  }
+
+  function arrive(was, still, skipped) {
+    if (was !== run) return; const id = ++run, T = trip, o = T.o, walk = o.id === 'walk', mine = ctx.label === 'you';
+    dlg.classList.remove('moving'); $('.fly-turn').hidden = true; $('.fly-steps').hidden = $('.fly-more').hidden = false;
+    say(still ? "Here's the trip." : "And you're there lah. Now for the real one."); if (!still && !skipped) call(`You have arrived at ${ctx.to.name}.`);
+    const n = $('.fly-note'); n.textContent = (walk ? '' : o.fuel ? 'Price is fuel only, before parking. ' : 'Price is an estimate for one adult, one way. ') + (walk ? 'Voice directions on the walk need this page open and your screen on.' : o.rough ? 'Times are the quickest possible, not a booking. Check visas and passport rules yourself.' : ''); n.hidden = walk && !mine;
+    const go = $('.fly-go'), l0 = o.links[0];
+    go.innerHTML = (walk && mine ? '<button class="main" type="button" data-a="live">Start walking with voice</button>' : `<a class="main" href="${esc(l0.u)}" target="_blank" rel="noopener">${esc(walk ? 'Start walking in Google Maps' : l0.t)}</a>`) + (still ? '' : '<button type="button" data-a="again">Play again</button>') + '<button type="button" data-a="ways">Other ways</button>';
+    if (!(walk && mine)) $('.fly-more').innerHTML = o.links.slice(1).map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join(''); 
+    go.onclick = e => { const b = e.target.closest('button'); if (!b) return; prime(); if (b.dataset.a === 'again') film(); else if (b.dataset.a === 'live') live(); else { map.stop(); showOptions(); } };
     if (still) return;
+    if (T.dot) T.dot.remove(); T.dot = null;
     const pin = dlg.querySelector('.fly-pin'); pin.classList.remove('drop'); void pin.offsetWidth; pin.classList.add('drop');
     map.setPadding(pad());
-    map.easeTo({ center: trip.end, zoom: 17.4, pitch: 60, bearing: map.getBearing() + 50, duration: 3200, easing: t => 1 - (1 - t) ** 3, essential: true });
-    setTimeout(() => { if (id === run && map) overview(2600); }, 4200);
+    if (skipped) return fit(T.segs.flatMap(s => s.pts), 1800);
+    map.easeTo({ center: ctx.end, zoom: 17.4, pitch: 60, bearing: map.getBearing() + 50, duration: 3200, easing: t => 1 - (1 - t) ** 3, essential: true });
+    setTimeout(() => { if (id === run && map) fit(T.segs.flatMap(s => s.pts), 2800); }, 4300);
+  }
+
+  /* Step 4: the real walk. Follows the phone, speaks each turn early and again at the corner, and finds a new way if they wander off. */
+  async function live() {
+    const id = ++run; let s = trip.segs[0], done = 0, off = 0, told = '', busy = false, brg = map.getBearing(); count('fly-live');
+    dlg.classList.add('moving'); ['.fly-steps', '.fly-more', '.fly-note'].forEach(x => { $(x).hidden = true; }); say('Finding you…');
+    const go = $('.fly-go'); go.innerHTML = '<button class="main" type="button">Stop</button>'; go.onclick = () => { stopLive(); hush(); arrive(run, false, true); };
+    const dot = marker('walk'); dot.setLngLat(s.pts[0]); paintWay([s]); map.stop(); map.setPadding(pad());
+    try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    if (id !== run) return stopLive();
+    const near = p => { let b = { d: Infinity, at: 0 }; const k = Math.cos(p[1] * rad); for (let i = 1; i < s.pts.length; i++) { const a = s.pts[i - 1], c = s.pts[i], vx = (c[0] - a[0]) * k, vy = c[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * k * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1))), q = [a[0] + (c[0] - a[0]) * t, a[1] + vy * t], d = dist(p, q), where = s.cum[i - 1] + (s.cum[i] - s.cum[i - 1]) * t, cost = d + Math.max(0, done - where - 40) * .3 + Math.max(0, where - done - 250) * .1; if (cost < (b.cost ?? Infinity)) b = { d, at: where, p: q, cost }; } return b; };
+    watch = navigator.geolocation.watchPosition(async g => {
+      if (id !== run || !map || busy) return; const p = [g.coords.longitude, g.coords.latitude], acc = g.coords.accuracy || 20, n = near(p); say('');
+      if (n.d > Math.max(45, acc * 1.3)) { if (++off >= 3) { busy = true; call('Finding a new way.'); try { s = trip.segs[0] = walkSeg(await osrm('foot', p, ctx.end, true), ctx.to.name); done = 0; told = ''; if (id === run && map) { paintPlan([s]); paintWay([s]); } } catch (e) {} off = 0; busy = false; } dot.setLngLat(p); return; }
+      off = 0; done = n.at; dot.setLngLat(n.d < 25 ? n.p : p); banner(s, done);
+      const next = nextStep(s, done), left = next.at - done, brgTo = bearing(at(s, done).p, at(s, Math.min(s.total, done + 40)).p); brg = brg + turn(brg, brgTo);
+      map.easeTo({ center: n.d < 25 ? n.p : p, zoom: 17.5, pitch: 60, bearing: brg, duration: 900, essential: true });
+      if (s.total - done < 18 || dist(p, ctx.end) < 18) { call(`You have arrived at ${ctx.to.name}.`); stopLive(); return arrive(id, false, true); }
+      const key = next.at + (left < 28 ? 'now' : left < 120 ? 'soon' : 'far'); if (told !== key) { const far = /far$/.test(key); if (!(far && told.startsWith(String(next.at)))) call(sayStep(next, left, left < 28)); told = key; }
+    }, () => { if (id === run) say("Lost your location. Check that it's allowed, or use Google Maps."); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
   }
 })();

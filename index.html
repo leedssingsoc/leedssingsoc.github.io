@@ -699,6 +699,8 @@ dialog.flyer[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 .spmap{height:min(520px,70vh);border-radius:14px;overflow:hidden;border:1px solid var(--line);margin:0 0 28px;z-index:0}
 .spmap .pin{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid var(--red);box-shadow:0 4px 12px rgba(0,0,0,.25);display:grid;place-items:center;overflow:hidden}
 .spmap .pin img{width:28px;height:28px;object-fit:contain}
+.spmap .pin.old{border-color:#8A989A}.spmap .pin.old img{filter:grayscale(1);opacity:.75}
+.spmap .pinday{position:absolute;left:50%;top:41px;transform:translateX(-50%);white-space:nowrap;font:800 11.5px/1 var(--body);color:var(--ink);background:#fff;border-radius:6px;padding:3px 6px;box-shadow:0 2px 6px rgba(14,42,47,.22)}
 .spmap .leaflet-popup-content{margin:12px 14px;font-family:var(--body)}
 .spmap .pop b{display:block;font-size:15px}.spmap .pop small{color:#5A6B6E}.spmap .pop .deal{display:block;color:#B4232D;font-weight:800;margin:4px 0}
 .spmap .pop a{font-weight:700;color:#B4232D}
@@ -2805,18 +2807,27 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   const GEO = { bluesakura: [53.80218, -1.54259], halfsugar: [53.79637, -1.54174], lafiesta: [53.8018, -1.54422], makiramen: [53.7976, -1.54602], memento: [53.79869, -1.54274],
     mrtea: [53.79771, -1.54304], regency: [53.80085, -1.53966], viettasty: [53.79863, -1.54524], zaap: [53.80027, -1.54036], zanasian: [53.79887, -1.54115], beatone: [53.79839, -1.54821], monsta: [53.79892, -1.55366] };
   const list = $('ul.sponsors'), filt = $('.spfilter');
+  /* Monsta nights move around, so its pins come from the Monsta event cards: the next night (or the latest one, once they're all over) is the main
+     pin, and every earlier venue gets its own dated pin. A new venue needs its position in SPOTS, keyed by the bold venue name on the card. */
+  const SPOTS = { 'The Warehouse': [53.79884, -1.55347], 'Home Nightclub': [53.80008, -1.54527] };
+  function monstaNights() {
+    const seen = {}, today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }), day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const all = $$('#events article').map(c => { const v = $('.venue', c), name = $('h3', c)?.textContent.trim() || '', date = $('[data-cd]', c)?.dataset.cd || c.dataset.until; return /monsta/i.test(name) && v && date ? { name, date, venue: $('b', v)?.textContent.trim() || '', maps: $('a[href*="google.com/maps"]', v)?.href || '' } : null; }).filter(e => e && SPOTS[e.venue]);
+    const next = all.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)), past = all.filter(e => e.date < today).sort((a, b) => b.date.localeCompare(a.date));
+    return next.concat(past).filter(e => !seen[e.venue] && (seen[e.venue] = 1)).map((e, i) => ({ ...e, ll: SPOTS[e.venue], when: day(e.date), short: day(e.date).replace(/ \d{4}$/, ''), tag: e.date >= today ? (i ? 'Coming up' : 'Next night') : i || next.length ? 'Earlier night' : 'Latest night' }));
+  }
   /* Directions on a partner (list or map pop-up) opens the 3D walk in flythere.js. Without 3D support, or if it fails to load,
      the link just opens Google Maps as before. */
   const keyOf = li => { const i = $('img', li); return (i && i.getAttribute('src').match(/logo-([a-z]+)\./) || [])[1]; };
   const has3d = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
   let flyJs = null;
-  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=1'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
+  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=2'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('.sponsors .links a, .spmap .pop a'); if (!a || !/google\.com\/maps/.test(a.href) || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const li = a.closest('li') || $$(':scope > li', list).find(x => keyOf(x) === a.dataset.key), ll = li && GEO[keyOf(li)]; if (!ll || !has3d()) return;
+    const li = a.closest('li') || $$(':scope > li', list).find(x => keyOf(x) === a.dataset.key), night = a.dataset.night && monstaNights()[+a.dataset.night], ll = night ? night.ll : li && GEO[keyOf(li)]; if (!ll || !has3d()) return;
     e.preventDefault(); a.setAttribute('aria-busy', 'true');
     const done = () => a.removeAttribute('aria-busy'), lg = $('.lg', li);
-    loadFly().then(() => flyThere({ name: $('b', li).textContent.trim(), type: $('.type', li)?.textContent.trim() || '', deals: $('.deal strong', li)?.textContent.trim() || '', logo: $('img', li).getAttribute('src'),
+    loadFly().then(() => flyThere({ name: $('b', li).textContent.trim(), type: night ? night.venue + ' · ' + night.name : $('.type', li)?.textContent.trim() || '', deals: night ? '' : $('.deal strong', li)?.textContent.trim() || '', logo: $('img', li).getAttribute('src'),
       tint: lg ? getComputedStyle(lg).backgroundColor : '#fff', ll, maps: a.href })).then(done).catch(() => { done(); location.href = a.href; });
   });
   if (list && filt) {
@@ -2836,7 +2847,11 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
         $$(':scope > li', list).forEach(li => { const img = $('img', li); const key = img && (img.getAttribute('src').match(/logo-([a-z]+)\./) || [])[1]; const ll = GEO[key]; if (!ll) return;
-          const name = $('b', li)?.textContent.trim(), type = $('.type', li)?.textContent.trim(), deal = $('.deal strong', li)?.textContent.trim() || '', dir = $('.links a', li)?.getAttribute('href');
+          const name = $('b', li)?.textContent.trim(), type = $('.type', li)?.textContent.trim(), deal = $('.deal strong', li)?.textContent.trim() || '', dir = $('.links a[href*="google.com/maps"]', li)?.getAttribute('href') || '';
+          if (key === 'monsta') { monstaNights().forEach((n, i) => { const old = n.tag === 'Earlier night';
+            const icon = L.divIcon({ className: '', html: `<div class="pin${old ? ' old' : ''}"><img src="${esc(img.getAttribute('src'))}" alt=""></div><span class="pinday">${esc(n.short)}</span>`, iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -20] });
+            const m = L.marker(n.ll, { icon, title: `${n.name}, ${n.venue}`, zIndexOffset: old ? 0 : 500 }).bindPopup(`<div class="pop"><b>${esc(n.name)}</b><small>${esc(n.venue)} · ${esc(n.when)}</small><span class="deal">${esc(n.tag)}</span><a data-key="monsta" data-night="${i}" href="${esc(n.maps)}" target="_blank" rel="noopener">Directions →</a></div>`);
+            markers.push({ m, li }); }); return; }
           const icon = L.divIcon({ className: '', html: `<div class="pin"><img src="${esc(img.getAttribute('src'))}" alt=""></div>`, iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -20] });
           const m = L.marker(ll, { icon, title: name }).bindPopup(`<div class="pop"><b>${esc(name)}</b><small>${esc(type)}</small>${deal ? `<span class="deal">${esc(deal)}</span>` : ''}${dir ? `<a data-key="${key}" href="${esc(dir)}" target="_blank" rel="noopener">Directions →</a>` : ''}</div>`);
           markers.push({ m, li }); });

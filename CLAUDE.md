@@ -218,11 +218,18 @@ CSS block "2026 look" at the end of <style>. To undo it all, revert that one com
 - Liquid glass ONLY where something passes underneath: the menu, the phone bottom bar. Not on plain cards.
 - Giant type = the join headline "Come makan with us." across the column on laptops, whole. The extra "SINGSOC" word was removed (Jarryl, 25 Dec 2026: out of place, too big, cut off).
 - Soft 3D: the three game pictures are drawn SVGs (laksa bowl, "lah!" bubbles, stool with tissue packet). New game = same drawing style.
-- Partner "Directions" (list and map pop-up) opens the 3D walk in `flythere.js` (Jarryl, 25 Dec 2026, from a Google Maps style TikTok): start
-  from the visitor's location, the Union or the station, fly along the walking route, then "Start walking in Google Maps". Loaded only on
-  tap. Free, no keys: MapLibre (cdnjs), OpenFreeMap, FOSSGIS routes (light use, keep the attribution). No 3D support, blocked location,
-  too far or no route = Google Maps still works. Positions come from GEO, so a new sponsor needs its coordinates there. After editing
-  flythere.js raise `?v=` in index.html. Never store or log anyone's location.
+- Partner "Directions" (list and map pop-up) opens the 3D trip in `flythere.js` (Jarryl, 25 Dec 2026, from a Google Maps style TikTok). Works from ANYWHERE in
+  the world: device location, the Union, the station, or a typed town/postcode/airport, with an optional leaving date. It offers walk, taxi/drive, bus, train,
+  coach, ferry and flight with time and price, then flies the trip on a 3D map/globe. Loaded only on tap. After editing it raise `?v=` in index.html.
+  - Voice: each turn spoken with metres and street ("In 130 metres, turn left onto ..."), Voice on/off button. "Start walking with voice" follows the phone live and re-routes.
+  - Bus/train/coach times are REAL timetables (Transitous). Prices are ESTIMATES (`fare`, `taxi`, `flightFare`, `BOATS`; sources in the comments, checked 25 Dec 2026):
+    always say so on screen and re-check the figures about twice a year. Flights/ferries show the quickest possible time. Trip.com has no free price feed and blocks
+    automated reading, so we link to its live results for the route and date (Google Flights as backup). Never show a made-up "live" price.
+  - Free, no keys, light use only: MapLibre (cdnjs), OpenFreeMap, FOSSGIS, Transitous (needs flythere.js open source = MIT line at its top, non-commercial, under
+    720 trip searches a day, attribution kept), postcodes.io, `airports.json` (OurAirports). Any of them down = Google Maps link still works. Never store or log anyone's location.
+  - Positions come from GEO, so a new sponsor needs its coordinates there.
+- Monsta pins on the partners map (Jarryl, 25 Dec 2026) come from the Monsta EVENT CARDS: next night = main red pin, or the latest one when they're all over; earlier
+  venues get grey dated pins. A Monsta card at a new venue needs that venue's coordinates in `SPOTS` (keyed by the bold venue name). Keep past Monsta cards.
 - Tapping an album tile grows it into the album, closing shrinks it back (`grow()`, View Transitions; plain open/close in older browsers,
   with reduced motion or when the tile is off screen). No more page-wide effects: the site has enough motion.
 - Phone bar shows only a full-width Join when no event is listed.
