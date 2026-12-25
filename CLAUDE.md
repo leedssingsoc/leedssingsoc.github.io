@@ -205,6 +205,16 @@ Done with the skills in `.claude/skills/` (see its README). Keep these when edit
 - Small red text uses var(--red-ink); hover effects go inside `@media (hover:hover) and (pointer:fine)`; pop-ups close in .16s.
 - Partners are one per line on phones (logo beside the deal).
 
+## 2026 look (Jarryl, 25 Dec 2026, from two TikToks on 2026 design trends)
+CSS block "2026 look" at the end of <style>. To undo it all, revert that one commit.
+- Bento gallery: `bento()` in the album script sizes the tiles so rows always close, for any number of albums. Write albums as usual.
+  The biggest tile goes to the newest album that has a real photo (videos look blurry that large). `data-pos="50% 92%"` on an `.album`
+  picks which part of its cover stays in view.
+- Liquid glass ONLY where something passes underneath: the menu, the phone bottom bar, captions on gallery photos. Not on plain cards.
+- Giant "SINGSOC" (`.giant`) closes the red join band. One giant word on the page is enough.
+- Soft 3D: the three game pictures are drawn SVGs (laksa bowl, "lah!" bubbles, stool with tissue packet). New game = same drawing style.
+- Phone bar shows only a full-width Join when no event is listed.
+
 ## Play section (Jarryl, 26 Nov 2026)
 `#play` (between Gallery and Committee, "Play" in the menu) holds little games as tiles. Live: "Which hawker dish are you?"
 quiz (`dialog#quiz`, script before GoatCounter): 5 questions, 10 dishes (scores per answer in `Q`, results in `D`; ties random,

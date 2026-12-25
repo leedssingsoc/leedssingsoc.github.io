@@ -793,6 +793,45 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   dialog.sheet::backdrop,dialog.quizbox::backdrop,dialog.flyer::backdrop{opacity:0;transition:opacity .16s ease-out,overlay .16s allow-discrete,display .16s allow-discrete}
   dialog.sheet[open]::backdrop,dialog.quizbox[open]::backdrop,dialog.flyer[open]::backdrop{opacity:1}
 }
+
+/* ===== 2026 look (Jarryl, 25 Dec 2026): bento gallery, liquid glass, giant type, soft 3D ===== */
+/* Liquid glass: only where something passes underneath it (menu, phone bar, captions on photos) */
+.nav{background:rgba(246,246,243,.84);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);border-bottom-color:rgba(14,42,47,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+@media (max-width:760px){.nextbar{background:rgba(14,42,47,.78);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.2)}
+  .nextbar:not(:has(.nb-ev b:not(:empty))) .nb-ev,.nextbar .nb-ev[hidden]{display:none}.nextbar:not(:has(.nb-ev b:not(:empty))) .nb-join{flex:1;padding-block:12px}}
+/* Bento gallery: the script gives each tile a size (see bento()) so the rows always close with no gap */
+.albums{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(210px,20vw,262px);gap:14px}
+@media (max-width:760px){.albums{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(180px,52vw,300px);gap:10px}}
+.acover,.acover:nth-child(odd),.acover:nth-child(even){transform:none;padding:0;border-radius:18px;overflow:hidden;background:#dfe5e4;box-shadow:0 1px 2px rgba(14,42,47,.1),0 12px 26px -10px rgba(14,42,47,.28)}
+.acover .ph{position:absolute;inset:0;height:100%;aspect-ratio:auto;object-position:50% 38%;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.acover .cap{position:absolute;left:8px;right:8px;bottom:8px;padding:9px 12px 10px;border-radius:12px;color:#fff;background:rgba(10,30,34,.62);
+  -webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.acover .t{margin:0;color:#fff;font-size:16px}
+.acover .m{color:#fff;margin-top:2px;gap:0 8px}
+.acover .m .hand{color:#fff}
+.acover.big .t{font-size:clamp(20px,2.2vw,28px)}
+.acover.big .cap{left:12px;right:12px;bottom:12px;padding:13px 16px 14px}
+.acover:focus-visible{transform:none}
+@media (hover:hover) and (pointer:fine){.acover:hover{transform:translateY(-3px)}.acover:hover .ph{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.acover .ph{transition:none}.acover:hover .ph{transform:none}}
+@media (max-width:760px){.acover:not(.big) .t{font-size:14.5px}.acover:not(.big) .cap{left:6px;right:6px;bottom:6px;padding:8px 10px}}
+/* Soft 3D pictures on the games */
+.ptile{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;padding:12px 12px 18px;border-radius:18px;align-items:start}
+.ptile > :not(.pt-art){padding-inline:8px}
+.ptile .pt-art{grid-row:auto;width:100%;height:168px;margin-bottom:14px;border-radius:12px;box-shadow:none;background:#E3ECE9}
+.ptile .pt-art svg{width:auto;height:142px;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.ptile .pt-t{font-size:21px}
+.playgrid > :nth-child(2) .pt-art{background:#F6DDD9}
+.playgrid > :nth-child(3) .pt-art{background:#F5E8C8}
+@media (hover:hover) and (pointer:fine){.ptile:not(.soon):hover .pt-art svg{transform:translateY(-4px) rotate(-3deg) scale(1.04)}}
+@media (max-width:760px){.ptile{grid-template-columns:112px 1fr;column-gap:10px;padding:10px;align-content:center;grid-template-rows:1fr auto 1fr}.ptile .pt-art{grid-row:1/4;height:112px;margin:0}.ptile .pt-art svg{height:92px}.ptile .pt-t{font-size:18px;align-self:end}.ptile .pt-go{align-self:start}}
+@media (prefers-reduced-motion:reduce){.ptile .pt-art svg{transition:none}.ptile:hover .pt-art svg{transform:none!important}}
+/* Giant type: the last thing on the page */
+.join{overflow:hidden}
+.join .wrap{padding-bottom:40px}
+.join .sector b{display:none}
+.giant{display:block;position:relative;z-index:1;margin:0 0 -.15em;text-align:center;white-space:nowrap;font-family:var(--display);font-weight:800;font-size:22.5vw;line-height:.8;letter-spacing:-.035em;color:#fff;user-select:none;pointer-events:none}
+@media (prefers-reduced-transparency:reduce){.nav{background:var(--paper)}.nextbar{background:var(--band)}.acover .cap{background:#0E2A2F}.nav,.nextbar,.acover .cap{-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 
 <nav class="nav" aria-label="Main">
@@ -1196,7 +1235,7 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
         <p class="vid-cap hand">Keep the promo team employed 😭</p>
       </div>
 
-      <div class="album">
+      <div class="album" data-pos="50% 92%">
         <div class="album-title"><h3>A Leeds Christmas with the SingSocs</h3><span class="hand">5 Dec</span></div>
         <p class="vid-cap hand">The Leeds Christmas Markets and a big meal together with the Sheffield, York and Durham SingSocs. Thank you Singapore Global Network for the support 🇸🇬🎄</p>
         <div class="vidrow">
@@ -1310,19 +1349,29 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
       </div>
       <div class="playgrid">
         <button class="ptile" type="button" data-open="quiz">
-          <span class="pt-art" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-bowl"/></svg></span>
+          <span class="pt-art" aria-hidden="true"><svg viewBox="0 0 160 150"><defs><linearGradient id="g3a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F4727A"/><stop offset=".5" stop-color="#D9343E"/><stop offset="1" stop-color="#94202A"/></linearGradient><radialGradient id="g3b" cx=".4" cy=".3" r=".8"><stop stop-color="#F7B25E"/><stop offset="1" stop-color="#CF6B22"/></radialGradient><radialGradient id="g3c" cx=".35" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset="1" stop-color="#E4DDCB"/></radialGradient><linearGradient id="g3d" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E9BE85"/><stop offset="1" stop-color="#A86F35"/></linearGradient></defs>
+<ellipse cx="82" cy="139" rx="50" ry="7" fill="#0E2A2F" opacity=".16"/><path d="M100 66 139 11" stroke="url(#g3d)" stroke-width="7" stroke-linecap="round"/><path d="M110 70 153 24" stroke="url(#g3d)" stroke-width="7" stroke-linecap="round"/>
+<path d="M58 124h44l4 9q1 5-5 5H59q-6 0-5-5Z" fill="#8A1D27"/><path d="M12 66q0 62 68 64 68-2 68-64Z" fill="url(#g3a)"/><path d="M24 84q7 27 33 36" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".38"/><ellipse cx="80" cy="66" rx="68" ry="20" fill="#F9C9C6"/><ellipse cx="80" cy="67" rx="60" ry="15.500" fill="url(#g3b)"/>
+<g fill="none" stroke-linecap="round" stroke-width="6"><path d="M66 73q12-15 27-3t27-4" stroke="#C98B2D"/><path d="M66 70q12-15 27-3t27-4" stroke="#FFDF8C"/><path d="M74 78q14-10 24-3t18-2" stroke="#FFE9A8"/></g>
+<ellipse cx="47" cy="64" rx="17" ry="10.500" fill="url(#g3c)"/><ellipse cx="47" cy="62" rx="8.500" ry="5.500" fill="#F6A623"/><ellipse cx="44.500" cy="60.500" rx="3" ry="1.600" fill="#fff" opacity=".7"/><path d="M69 58q6-8 13-3M84 60q5-8 13-4" stroke="#3E8E5A" stroke-width="5" stroke-linecap="round" fill="none"/></svg></span>
           <span class="pt-t">Which hawker dish are you?</span>
           <span class="pt-m">5 questions · 1 minute</span>
           <span class="pt-go">Play →</span>
         </button>
         <div class="ptile soon" aria-disabled="true">
-          <span class="pt-art" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span>
+          <span class="pt-art" aria-hidden="true"><svg viewBox="0 0 160 150"><defs><linearGradient id="g3e" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#3E6E75"/><stop offset=".55" stop-color="#17434A"/><stop offset="1" stop-color="#0A2024"/></linearGradient><linearGradient id="g3f" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#F7858B"/><stop offset=".5" stop-color="#D9343E"/><stop offset="1" stop-color="#9A212C"/></linearGradient></defs>
+<ellipse cx="80" cy="140" rx="52" ry="6" fill="#0E2A2F" opacity=".14"/><path d="M34 12h64q24 0 24 24v18q0 24-24 24H54L32 94q-4 2-4-3l1-14Q10 72 10 54V36q0-24 24-24Z" fill="url(#g3e)"/><path d="M24 30q4-9 15-9h26" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".4"/>
+<path d="M80 56h50q22 0 22 22v14q0 19-17 22l2 15q0 5-4 2l-20-17H80q-22 0-22-22V78q0-22 22-22Z" fill="url(#g3f)"/><path d="M71 73q3-8 13-8h18" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".5"/>
+<text x="105" y="95" text-anchor="middle" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="29" fill="#fff">lah!</text></svg></span>
           <span class="pt-t">Singlish-ify</span>
           <span class="pt-m">Turn any sentence into Singlish</span>
           <span class="pt-go">Coming soon</span>
         </div>
         <div class="ptile soon" aria-disabled="true">
-          <span class="pt-art" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-stool"/></svg></span>
+          <span class="pt-art" aria-hidden="true"><svg viewBox="0 0 160 150"><defs><linearGradient id="g3g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F4727A"/><stop offset=".5" stop-color="#D9343E"/><stop offset="1" stop-color="#94202A"/></linearGradient><linearGradient id="g3h" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#E8505A"/><stop offset="1" stop-color="#8E1F29"/></linearGradient><linearGradient id="g3i" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#C9DAD8"/></linearGradient></defs>
+<ellipse cx="80" cy="140" rx="60" ry="7" fill="#0E2A2F" opacity=".16"/><path d="M56 64h12l-3 58h-9ZM92 64h12v58h-9Z" fill="#7E1A24"/><path d="M34 62h19l-9 74q-1 4-5 4h-9q-5 0-4-5Z" fill="url(#g3h)"/><path d="M107 62h19l8 73q1 5-4 5h-9q-4 0-5-4Z" fill="url(#g3h)"/><path d="M40 100h80l1 11H39Z" fill="#B02A34"/>
+<path d="M24 52v12q0 12 14 12h84q14 0 14-12V52Z" fill="#A3242E"/><ellipse cx="80" cy="51" rx="56" ry="18" fill="url(#g3g)"/><path d="M36 47q14-10 38-11" stroke="#fff" stroke-width="4.500" stroke-linecap="round" fill="none" opacity=".45"/>
+<path d="M57 45 98 34l11 11-41 12Z" fill="url(#g3i)"/><path d="M57 45v7l11 12v-7ZM68 57v7l41-12v-7Z" fill="#A9C2BF"/><path d="M76 46q-3-18 9-23 1 7 9 5 1 8-4 13Z" fill="#fff"/><path d="M85 24q-4 9-2 20" stroke="#C9DAD8" stroke-width="2" fill="none"/></svg></span>
           <span class="pt-t">Chope a seat</span>
           <span class="pt-m">Beat the aunties to a table</span>
           <span class="pt-go">Coming soon</span>
@@ -1428,6 +1477,7 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
         </div>
       </div>
     </div>
+    <span class="giant" aria-hidden="true">SINGSOC</span>
   </section>
 </main>
 
@@ -2020,11 +2070,33 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
       b.setAttribute('aria-label', 'Open album: ' + title + (date ? ', ' + date : ''));
       b.innerHTML = `<img class="ph" src="covers/${esc(cover)}" alt="" width="4" height="5" loading="lazy">` + (!img && vid ? '<span class="play" aria-hidden="true"></span>' : '') +
         ($('.viral', al) ? '<span class="viral"><i></i>Viral</span>' : '') +
-        `<span class="t">${esc(title)}</span><span class="m"><span class="hand">${esc(date)}</span><span>${esc(count)}</span></span>`;
+        `<span class="cap"><span class="t">${esc(title)}</span><span class="m"><span class="hand">${esc(date)}</span><span>${esc(count)}</span></span></span>`;
       $('.ph', b).addEventListener('error', e => { e.target.src = cover; }, { once: true });  // no small copy yet: use the full photo
+      if (nP) b.dataset.photo = '1';
+      if (al.dataset.pos) $('.ph', b).style.objectPosition = al.dataset.pos;  // which part of the cover to keep, e.g. data-pos="50% 90%"
       b.addEventListener('click', () => openSheet(i));
       grid.appendChild(b); store.appendChild(al); al.dataset.date = date;
     });
+    // Bento sizes for any number of albums: blocks that always close, so there is never a gap in the last row.
+    // Each entry is [column, row, width, height] inside its block; albums stay in date order in the page.
+    const bento = () => {
+      const phone = matchMedia('(max-width:760px)').matches, tiles = [...grid.children], n = tiles.length;
+      const blocks = phone
+        ? [[[1,1,2,2],[1,3,1,1],[2,3,1,1]], [[1,1,1,2],[2,1,1,1],[2,2,1,1]], [[2,1,1,2],[1,1,1,1],[1,2,1,1]]]
+        : [[[1,1,2,2],[3,1,1,1],[4,1,1,1],[3,2,1,1],[4,2,1,1]], [[1,1,1,2],[2,1,1,1],[3,1,1,1],[2,2,2,1],[4,1,1,2]], [[3,1,2,2],[1,1,1,1],[2,1,1,1],[1,2,1,1],[2,2,1,1]]];
+      const last = phone ? { 1: [[1,1,2,1]], 2: [[1,1,1,1],[2,1,1,1]] }
+        : { 1: [[1,1,4,1]], 2: [[1,1,2,1],[3,1,2,1]], 3: [[1,1,2,1],[3,1,1,1],[4,1,1,1]], 4: [[1,1,1,1],[2,1,1,1],[3,1,1,1],[4,1,1,1]] };
+      const size = blocks[0].length;
+      for (let i = 0, row = 0, k = 0; i < n;) {
+        const b = n - i >= size ? blocks[k ? (k - 1) % 2 + 1 : 0] : last[n - i];
+        const group = tiles.slice(i, i + b.length), top = b.findIndex(x => x[2] * x[3] === 4 && x[3] === 2);
+        // The biggest tile goes to the newest album with a real photo: a video still looks blurry that large.
+        if (top > -1) { const f = group.findIndex(x => x.dataset.photo); if (f > -1 && f !== top) [group[top], group[f]] = [group[f], group[top]]; }
+        b.forEach(([c, r, w, h], j) => { const s = group[j]; s.style.gridArea = `${row + r} / ${c} / span ${h} / span ${w}`; s.classList.toggle('big', w * h > 2); });
+        i += b.length; k++; row += Math.max(...b.map(x => x[1] + x[3] - 1));
+      }
+    };
+    bento(); matchMedia('(max-width:760px)').addEventListener('change', bento);
     const sub = $('#gallery .head > p'); if (sub) sub.textContent = 'Tap an album to see the photos and videos.';
     sheet = document.createElement('dialog'); sheet.className = 'sheet';
     sheet.innerHTML = '<div class="sheet-top"><h3></h3><button class="sheet-x" type="button" aria-label="Close album">×</button></div><div class="sheet-body"></div>' +
