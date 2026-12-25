@@ -6,7 +6,7 @@
 
 Run after adding an album or a past-event row: python tools/make_covers.py
 It also measures how much REAL detail each cover has (tools/sharpness.py) and writes it to #cover-info in index.html. The
-gallery uses that so a soft photo only ever gets a small tile. It prints a warning when an album has no sharp cover.
+gallery uses that so a soft photo is only ever shown small. It prints a warning when an album has no sharp cover.
 (If a cover is missing the page falls back to the full-size photo, so nothing breaks.)
 """
 import json, re, pathlib
@@ -39,7 +39,7 @@ for album in re.split(r'<div class="album"', gallery)[1:]:
     if w > 640: make(name, 1280, 'lg-')
     info[name] = [rw, rh, w, h]
     if min(rw, rh) < 520:
-        print(f'! SOFT COVER {name}: only about {rw}x{rh} of real detail, so it gets a small tile. Ask for the original photo or pick another with data-cover.')
+        print(f'! SOFT COVER {name}: only about {rw}x{rh} of real detail, so it is shown small. Ask for the original photo or pick another with data-cover.')
 for name in re.findall(r'class="thumb" src="(?:covers/sm-)?([\w.-]+)"', html):
     make(name, 220, 'sm-')
 new = re.sub(r'(<script type="application/json" id="cover-info">).*?(</script>)', lambda m: m.group(1) + json.dumps(info) + m.group(2), html, flags=re.S)

@@ -207,18 +207,22 @@ Done with the skills in `.claude/skills/` (see its README). Keep these when edit
 
 ## 2026 look (Jarryl, 25 Dec 2026, from two TikToks on 2026 design trends)
 CSS block "2026 look" at the end of <style>. To undo it all, revert that one commit.
-- Bento gallery: `bento()` in the album script sizes the tiles so rows always close, for any number of albums. Write albums as usual.
-  `data-pos="50% 92%"` on an `.album` picks which part of its cover stays in view.
+- Gallery covers are shown WHOLE with the name UNDERNEATH: never cropped, never covered by a caption or badge (Jarryl, 25 Dec 2026, after
+  posters were cut in square tiles). `layout()` in the album script fills each row exactly, for any number of albums. Write albums as usual.
 - NO BLURRY PICTURES, NOTHING CUT OFF (Jarryl, 25 Dec 2026: "make it not blurry at all, ensure this does not happen for the future"):
   - After adding or changing ANY album ALWAYS run `python tools/make_covers.py`. It measures the real detail in each cover (an AI-enlarged
-    photo or a video still has many pixels but little detail) and stores it in `#cover-info`; `bento()` then gives soft covers small tiles.
+    photo or a video still has many pixels but little detail) and stores it in `#cover-info`; `layout()` then keeps soft covers small.
     If it prints "SOFT COVER", pick a sharper photo from the album with `data-cover` and ask Jarryl for the original file.
-  - Video-only albums: use the event poster as cover, not a video still. Add `data-text` when the cover has writing on it, so a tall tile
-    never cuts the sides off. Never AI-upscale a photo to use it big. `python tools/sharpness.py photo.jpg` checks any picture.
+  - Video-only albums: use the event poster as cover, not a video still. Never AI-upscale a photo to use it big. `python tools/sharpness.py photo.jpg` checks any picture.
   - Ask for photos as original files (AirDrop, Drive, email), not WhatsApp/Instagram screenshots. Big text must fit whole on every screen.
-- Liquid glass ONLY where something passes underneath: the menu, the phone bottom bar, captions on gallery photos. Not on plain cards.
+- Liquid glass ONLY where something passes underneath: the menu, the phone bottom bar. Not on plain cards.
 - Giant type = the join headline "Come makan with us." across the column on laptops, whole. The extra "SINGSOC" word was removed (Jarryl, 25 Dec 2026: out of place, too big, cut off).
 - Soft 3D: the three game pictures are drawn SVGs (laksa bowl, "lah!" bubbles, stool with tissue packet). New game = same drawing style.
+- Partner "Directions" (list and map pop-up) opens the 3D walk in `flythere.js` (Jarryl, 25 Dec 2026, from a Google Maps style TikTok): start
+  from the visitor's location, the Union or the station, fly along the walking route, then "Start walking in Google Maps". Loaded only on
+  tap. Free, no keys: MapLibre (cdnjs), OpenFreeMap, FOSSGIS routes (light use, keep the attribution). No 3D support, blocked location,
+  too far or no route = Google Maps still works. Positions come from GEO, so a new sponsor needs its coordinates there. After editing
+  flythere.js raise `?v=` in index.html. Never store or log anyone's location.
 - Tapping an album tile grows it into the album, closing shrinks it back (`grow()`, View Transitions; plain open/close in older browsers,
   with reduced motion or when the tile is off screen). No more page-wide effects: the site has enough motion.
 - Phone bar shows only a full-width Join when no event is listed.

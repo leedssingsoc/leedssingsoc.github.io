@@ -794,31 +794,26 @@ dialog.flyer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   dialog.sheet[open]::backdrop,dialog.quizbox[open]::backdrop,dialog.flyer[open]::backdrop{opacity:1}
 }
 
-/* ===== 2026 look (Jarryl, 25 Dec 2026): bento gallery, liquid glass, giant type, soft 3D ===== */
-/* Liquid glass: only where something passes underneath it (menu, phone bar, captions on photos) */
+/* ===== 2026 look (Jarryl, 25 Dec 2026): whole-picture gallery, liquid glass, giant type, soft 3D ===== */
+/* Liquid glass: only where something passes underneath it (menu, phone bar) */
 .nav{background:rgba(246,246,243,.84);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);border-bottom-color:rgba(14,42,47,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
 @media (max-width:760px){.nextbar{background:rgba(14,42,47,.78);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.2)}
   .nextbar:not(:has(.nb-ev b:not(:empty))) .nb-ev,.nextbar .nb-ev[hidden]{display:none}.nextbar:not(:has(.nb-ev b:not(:empty))) .nb-join{flex:1;padding-block:12px}}
-/* Bento gallery: the script gives each tile a size (see bento()) so the rows always close with no gap */
-.albums{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(210px,20vw,262px);gap:14px}
-@media (max-width:760px){.albums{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(180px,52vw,300px);gap:10px}}
-.acover,.acover:nth-child(odd),.acover:nth-child(even){transform:none;padding:0;border-radius:18px;overflow:hidden;background:#dfe5e4;box-shadow:0 1px 2px rgba(14,42,47,.1),0 12px 26px -10px rgba(14,42,47,.28)}
-.acover .ph{position:absolute;inset:0;height:100%;aspect-ratio:auto;object-position:50% 38%;transition:transform .5s cubic-bezier(.16,1,.3,1)}
-.acover .cap{position:absolute;left:8px;right:8px;bottom:8px;padding:9px 12px 10px;border-radius:12px;color:#fff;background:rgba(10,30,34,.62);
-  -webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
-.acover .t{margin:0;color:#fff;font-size:16px}
-.acover .m{color:#fff;margin-top:2px;gap:0 8px}
-.acover .m .hand{color:#fff}
-.acover.big .t{font-size:clamp(20px,2.2vw,28px)}
-.acover.big .cap{left:12px;right:12px;bottom:12px;padding:13px 16px 14px}
+/* Gallery: every cover is shown WHOLE with its name underneath, never cropped or covered (Jarryl, 25 Dec 2026).
+   layout() in the album script sets the widths so each row fills the page exactly. */
+.albums{display:flex;flex-wrap:wrap;gap:16px 14px;align-items:stretch}
+@media (max-width:760px){.albums{gap:12px 10px}}
+.acover,.acover:nth-child(odd),.acover:nth-child(even){transform:none;padding:0;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(14,42,47,.1),0 12px 26px -10px rgba(14,42,47,.28);width:calc(50% - 7px);display:flex;flex-direction:column;justify-content:flex-start}
+.acover .ph{display:block;flex:none;width:100%;height:auto;aspect-ratio:var(--ar,4/5);object-fit:contain;background:#e9ecea}
+.acover .cap{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;padding:11px 14px 13px;transition:opacity .2s ease-out}
+.acover .t{margin:0;font-size:17px;grid-column:1}
+.acover .m{margin-top:3px;font-size:14px;gap:0 8px;grid-column:1}
+.acover .play{position:static;grid-column:2;grid-row:1/3;width:32px;height:32px;background:var(--ink)}
 .acover:focus-visible{transform:none}
-@media (hover:hover) and (pointer:fine){.acover:hover{transform:translateY(-3px)}.acover:hover .ph{transform:scale(1.04)}}
-@media (prefers-reduced-motion:reduce){.acover .ph{transition:none}.acover:hover .ph{transform:none}}
-@media (max-width:760px){.acover:not(.big) .t{font-size:14.5px}.acover:not(.big) .cap{left:6px;right:6px;bottom:6px;padding:8px 10px}}
-@media (max-width:760px){.acover:not(.big) .m > span:last-child{display:none}}  /* small captions on phones: title + date, so faces stay visible */
+@media (hover:hover) and (pointer:fine){.acover:hover{transform:translateY(-3px)}}
+@media (max-width:760px){.acover .t{font-size:15px}.acover .cap{padding:9px 11px 11px}.acover .play{display:none}}
 /* A tapped album tile grows into its album and shrinks back on closing (grow() in the album script) */
 html.growing dialog.sheet,html.growing dialog.sheet::backdrop{animation:none!important;transition:none!important}
-.acover .cap{transition:opacity .2s ease-out}
 html.growing .acover[style*=view-transition-name] .cap{opacity:0;transition:none}
 html.growing::view-transition-group(album){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,1,.36,1);overflow:clip;border-radius:16px}
 html.growing::view-transition-old(album),html.growing::view-transition-new(album){height:100%;width:100%;object-fit:cover;object-position:50% 0;animation-duration:.24s;animation-timing-function:ease-out}
@@ -842,7 +837,8 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   .join ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
   .join .ctas{margin-top:32px}
 }
-@media (prefers-reduced-transparency:reduce){.nav{background:var(--paper)}.nextbar{background:var(--band)}.acover .cap{background:#0E2A2F}.nav,.nextbar,.acover .cap{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){.nav{background:var(--paper)}.nextbar{background:var(--band)}.nav,.nextbar{-webkit-backdrop-filter:none;backdrop-filter:none}}
+.sponsors .links a[aria-busy]{opacity:.55}
 </style>
 
 <nav class="nav" aria-label="Main">
@@ -1234,7 +1230,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         <p>A few moments from this term.</p>
       </div>
 
-      <div class="album" data-text data-cover="monsta-kpop-wonderland-poster.jpg" data-pos="50% 22%">
+      <div class="album" data-cover="monsta-kpop-wonderland-poster.jpg">
         <div class="album-title"><h3>Monsta Leeds × BCSoc: KPOP Wonderland</h3><span class="hand">6 Dec</span></div>
         <div class="vidrow">
           <figure class="vid tall"><video data-autoplay src="monsta-xmas-video.mp4" poster="monsta-xmas-video-poster.jpg" style="aspect-ratio:464/848" muted loop playsinline controls preload="none" aria-label="Noah dancing in reindeer antlers, promoting KPOP Wonderland"><track kind="metadata" src="monsta-xmas-captions.vtt" srclang="en" label="Captions"></video></figure>
@@ -1246,7 +1242,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         <p class="vid-cap hand">Keep the promo team employed 😭</p>
       </div>
 
-      <div class="album" data-cover="gallery-xmas-cover.jpg">
+      <div class="album" data-cover="gallery-xmas-market.jpg">
         <div class="album-title"><h3>A Leeds Christmas with the SingSocs</h3><span class="hand">5 Dec</span></div>
         <p class="vid-cap hand">The Leeds Christmas Markets and a big meal together with the Sheffield, York and Durham SingSocs. Thank you Singapore Global Network for the support 🇸🇬🎄</p>
         <div class="vidrow">
@@ -1264,7 +1260,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         </div>
       </div>
 
-      <div class="album" data-text data-cover="singles-night-poster.jpg" data-pos="50% 45%">
+      <div class="album" data-cover="singles-night-poster.jpg">
         <div class="album-title"><h3>Single&#x27;s Night with BCSoc</h3><span class="hand">22 Nov</span></div>
         <div class="vidrow">
           <figure class="vid tall"><video data-autoplay src="singles-night-video.mp4" poster="singles-night-video-poster.jpg" style="aspect-ratio:464/848" muted loop playsinline controls preload="none" aria-label="Single's Night with BCSoc: the 4 vs 1 balloon game, contestants pitch themselves and the single eliminates them one by one"><track kind="metadata" src="singles-night-captions.vtt" srclang="en" label="Captions"></video></figure>
@@ -1294,7 +1290,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         </div>
       </div>
 
-      <div class="album" data-text>
+      <div class="album">
         <div class="album-title"><h3>SSSMUK Paintball 2026</h3><span class="hand">14 Nov</span></div>
         <p class="vid-cap hand">A joint-SingSoc day out in Manchester with Manchester, Birmingham, Nottingham, Sheffield and Liverpool 🇸🇬 Photos by Manchester Singapore Students' Society.</p>
         <div class="wall rows" style="margin-top:28px">
@@ -1313,7 +1309,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         </div>
       </div>
 
-      <div class="album" data-text data-cover="monsta-obsession-poster.jpg" data-pos="50% 40%">
+      <div class="album" data-cover="monsta-obsession-poster.jpg">
         <div class="album-title"><h3>Monsta Leeds: Obsession</h3><span class="hand">27 Oct</span></div>
         <div class="vidrow">
           <figure class="vid tall"><video src="monsta-video.mp4" poster="monsta-video-poster.jpg" style="aspect-ratio:464/848" data-autoplay muted loop playsinline controls preload="none" aria-label="Our Halloween promo video for Monsta Leeds: Obsession"><track kind="metadata" src="monsta-obsession-captions.vtt" srclang="en" label="Captions"></video></figure>
@@ -1499,7 +1495,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   </div>
 </footer>
 
-<script type="application/json" id="cover-info">{"monsta-kpop-wonderland-poster.jpg": [900, 1125, 900, 1125], "gallery-xmas-cover.jpg": [465, 473, 1162, 1182], "singles-night-poster.jpg": [450, 594, 901, 1189], "gallery-lasertag-vests.jpg": [2000, 1500, 2000, 1500], "gallery-paintball-recap.jpg": [640, 852, 1600, 2130], "gallery-ntu-group.jpg": [900, 675, 900, 675], "monsta-obsession-poster.jpg": [810, 1015, 900, 1128], "gallery-otley-ratatouille-2.jpg": [810, 608, 900, 675], "halloween-cover.jpg": [763, 562, 848, 624], "gallery-lift.jpg": [1200, 900, 1200, 900]}</script>
+<script type="application/json" id="cover-info">{"monsta-kpop-wonderland-poster.jpg": [900, 1125, 900, 1125], "gallery-xmas-market.jpg": [465, 625, 1162, 1562], "singles-night-poster.jpg": [450, 594, 901, 1189], "gallery-lasertag-vests.jpg": [2000, 1500, 2000, 1500], "gallery-paintball-recap.jpg": [640, 852, 1600, 2130], "gallery-ntu-group.jpg": [900, 675, 900, 675], "monsta-obsession-poster.jpg": [810, 1015, 900, 1128], "gallery-otley-ratatouille-2.jpg": [810, 608, 900, 675], "halloween-cover.jpg": [763, 562, 848, 624], "gallery-lift.jpg": [1200, 900, 1200, 900]}</script>
 <script type="application/json" id="extra-events">[]</script>
 
 <script>
@@ -2079,55 +2075,38 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
       const count = [nP ? nP + (nP > 1 ? ' photos' : ' photo') : '', nV ? nV + (nV > 1 ? ' videos' : ' video') : ''].filter(Boolean).join(' · ');
       const b = document.createElement('button'); b.className = 'acover'; b.type = 'button';
       b.setAttribute('aria-label', 'Open album: ' + title + (date ? ', ' + date : ''));
-      b.innerHTML = `<img class="ph" alt="" width="4" height="5" loading="lazy" src="covers/${esc(cover)}">` + (!img && vid ? '<span class="play" aria-hidden="true"></span>' : '') +
+      b.innerHTML = `<img class="ph" alt="" width="4" height="5" loading="lazy" src="covers/${esc(cover)}">` +
         ($('.viral', al) ? '<span class="viral"><i></i>Viral</span>' : '') +
-        `<span class="cap"><span class="t">${esc(title)}</span><span class="m"><span class="hand">${esc(date)}</span><span>${esc(count)}</span></span></span>`;
+        `<span class="cap"><span class="t">${esc(title)}</span><span class="m"><span class="hand">${esc(date)}</span><span>${esc(count)}</span></span>${!img && vid ? '<span class="play" aria-hidden="true"></span>' : ''}</span>`;
       $('.ph', b).addEventListener('error', e => { e.target.removeAttribute('srcset'); e.target.src = cover; }, { once: true });  // no small copy yet: use the full photo
-      b.dataset.cover = cover; if (al.hasAttribute('data-text')) b.dataset.text = '1';  // cover with writing on it: never cut its sides off
-      if (al.dataset.pos) $('.ph', b).style.objectPosition = al.dataset.pos;  // which part of the cover to keep, e.g. data-pos="50% 90%"
+      b.dataset.cover = cover;
       b.addEventListener('click', () => grow(b, () => openSheet(i), true));
       grid.appendChild(b); store.appendChild(al); al.dataset.date = date;
     });
-    // Bento: blocks that always close, so there is never a gap in the last row, for any number of albums.
-    // A slot is [column, row, width, height]. Which album gets which slot depends on how much REAL detail its cover has
-    // (#cover-info, written by tools/make_covers.py), so a soft photo is never blown up; otherwise newest first.
+    // Rows of whole pictures, newest first. In a row every picture has the same height, so nothing is cropped and there are
+    // no gaps. The split into rows is chosen so heights stay close to the target and no picture is shown bigger than its real
+    // detail (#cover-info, written by tools/make_covers.py) allows, so nothing looks blurry.
     let info = {}; try { info = JSON.parse($('#cover-info').textContent); } catch (e) {}
-    const bento = () => {
-      const phone = matchMedia('(max-width:760px)').matches, tiles = [...grid.children], n = tiles.length;
-      const blocks = phone
-        ? [[[1,1,2,2],[1,3,1,1],[2,3,1,1]], [[1,1,1,2],[2,1,1,1],[2,2,1,1]], [[2,1,1,2],[1,1,1,1],[1,2,1,1]]]
-        : [[[1,1,2,2],[3,1,1,1],[4,1,1,1],[3,2,1,1],[4,2,1,1]], [[1,1,1,2],[2,1,1,1],[3,1,1,1],[2,2,2,1],[4,1,1,2]], [[3,1,2,2],[1,1,1,1],[2,1,1,1],[1,2,1,1],[2,2,1,1]]];
-      const last = phone ? { 1: [[1,1,2,1]], 2: [[1,1,1,1],[2,1,1,1]] }
-        : { 1: [[1,1,4,1]], 2: [[1,1,2,1],[3,1,2,1]], 3: [[1,1,2,1],[3,1,1,1],[4,1,1,1]], 4: [[1,1,1,1],[2,1,1,1],[3,1,1,1],[4,1,1,1]] };
-      const size = blocks[0].length, full = Math.floor(n / size), left = n % size, cs = getComputedStyle(grid);
-      const gap = parseFloat(cs.columnGap) || 12, cols = phone ? 2 : 4, cw = ((grid.clientWidth || 1100) - gap * (cols - 1)) / cols;
-      const rh = parseFloat(cs.gridAutoRows) || (phone ? Math.min(300, Math.max(180, innerWidth * .52)) : Math.min(262, Math.max(210, innerWidth * .2)));
-      const px = s => [s[2] * cw + (s[2] - 1) * gap, s[3] * rh + (s[3] - 1) * gap], dpr = Math.min(2.5, Math.max(2, devicePixelRatio || 1));
-      const det = tiles.map(x => info[x.dataset.cover] || [450, 450, 0, 0]);
-      const cost = (s, i, at) => { const [w, h] = px(s), over = Math.max(w / det[i][0], h / det[i][1]) * dpr - 1.1,
-        cut = tiles[i].dataset.text ? 1 - (w / h) / (det[i][0] / det[i][1]) : 0; return (over > 0 ? 5 + 200 * over * over : 0) + (cut > .1 ? 60 + 100 * cut : 0) + .1 * Math.abs(i - at); };
-      let best = null;
-      for (let m = 0; m < 3 ** Math.min(full, 3); m++) {
-        const slots = []; let row = 0;
-        for (let k = 0; k < full + (left ? 1 : 0); k++) {
-          const b = k < full ? blocks[Math.floor(m / 3 ** (k % 3)) % 3] : last[left];
-          b.forEach(([c, r, w, h]) => slots.push([c, row + r, w, h])); row += Math.max(...b.map(x => x[1] + x[3] - 1));
-        }
-        slots.sort((a, b) => a[1] - b[1] || b[2] * b[3] - a[2] * a[3] || a[0] - b[0]);
-        const who = tiles.map((_, i) => i);
-        for (let go = true; go;) { go = false;   // swap two albums whenever that makes the page sharper or closer to date order
-          for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++)
-            if (cost(slots[a], who[b], a) + cost(slots[b], who[a], b) < cost(slots[a], who[a], a) + cost(slots[b], who[b], b) - 1e-6) { [who[a], who[b]] = [who[b], who[a]]; go = true; } }
-        const total = who.reduce((s, i, a) => s + cost(slots[a], i, a), 0) + (slots.some(s => s[2] * s[3] === 4 && s[3] === 2) ? 0 : 3);
-        if (!best || total < best.total) best = { total, slots, who };
+    let laidOut = 0;
+    const layout = () => {
+      const W = grid.clientWidth; if (!W) return; laidOut = W;
+      const phone = innerWidth <= 760, gap = phone ? 10 : 14, most = phone ? 2 : 4, target = phone ? 215 : Math.min(330, W * .3), dpr = Math.min(2.5, Math.max(2, devicePixelRatio || 1));
+      const tiles = [...grid.children].map(el => { const im = $('.ph', el), d = info[el.dataset.cover];
+        if (d) return { el, im, ar: d[2] / d[3], real: d[0], w: d[2] };
+        return { el, im, ar: im.naturalWidth > 4 ? im.naturalWidth / im.naturalHeight : .8, real: 500, w: 0 }; });
+      const n = tiles.length, best = [{ cost: 0 }];
+      const rowH = (a, b) => (W - gap * (b - a - 1)) / tiles.slice(a, b).reduce((s, x) => s + x.ar, 0);
+      for (let b = 1; b <= n; b++) for (let k = 1; k <= Math.min(most, b); k++) {
+        const a = b - k, h = rowH(a, b), soft = tiles.slice(a, b).reduce((s, x) => s + Math.max(0, h * x.ar * dpr / x.real - 1.15), 0);
+        const cost = best[a].cost + ((h - target) / target) ** 2 + 4 * soft;
+        if (!best[b] || cost < best[b].cost) best[b] = { cost, a };
       }
-      if (best) best.who.forEach((i, a) => {
-        const s = best.slots[a], [c, r, w, h] = s, el = tiles[i], im = el.querySelector('.ph'), d = det[i];
-        el.style.gridArea = `${r} / ${c} / span ${h} / span ${w}`; el.classList.toggle('big', w * h > 2);
-        if (im && d[2] > 640) { const [tw, th] = px(s); im.sizes = Math.ceil(Math.max(tw, th * d[2] / d[3])) + 'px'; im.srcset = `covers/${el.dataset.cover} 640w, covers/lg-${el.dataset.cover} ${Math.min(1280, d[2])}w`; }
-      });
+      for (let b = n; b > 0; b = best[b].a) { const a = best[b].a, h = rowH(a, b);
+        tiles.slice(a, b).forEach(x => { const w = h * x.ar; x.el.style.width = `calc(${(w / W * 100).toFixed(4)}% - .05px)`; x.im.style.setProperty('--ar', x.ar);
+          if (x.w > 640) { x.im.sizes = Math.ceil(w) + 'px'; x.im.srcset = `covers/${x.el.dataset.cover} 640w, covers/lg-${x.el.dataset.cover} ${Math.min(1280, x.w)}w`; } }); }
     };
-    bento(); matchMedia('(max-width:760px)').addEventListener('change', bento);
+    layout(); addEventListener('load', layout); addEventListener('resize', () => { if (Math.abs(grid.clientWidth - laidOut) > 1) layout(); });
+    $$('.ph', grid).forEach(im => im.addEventListener('load', () => { if (!info[im.closest('.acover').dataset.cover]) layout(); }));   // cover not measured yet
     const sub = $('#gallery .head > p'); if (sub) sub.textContent = 'Tap an album to see the photos and videos.';
     sheet = document.createElement('dialog'); sheet.className = 'sheet';
     sheet.innerHTML = '<div class="sheet-top"><h3></h3><button class="sheet-x" type="button" aria-label="Close album">×</button></div><div class="sheet-body"></div>' +
@@ -2826,6 +2805,20 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   const GEO = { bluesakura: [53.80218, -1.54259], halfsugar: [53.79637, -1.54174], lafiesta: [53.8018, -1.54422], makiramen: [53.7976, -1.54602], memento: [53.79869, -1.54274],
     mrtea: [53.79771, -1.54304], regency: [53.80085, -1.53966], viettasty: [53.79863, -1.54524], zaap: [53.80027, -1.54036], zanasian: [53.79887, -1.54115], beatone: [53.79839, -1.54821], monsta: [53.79892, -1.55366] };
   const list = $('ul.sponsors'), filt = $('.spfilter');
+  /* Directions on a partner (list or map pop-up) opens the 3D walk in flythere.js. Without 3D support, or if it fails to load,
+     the link just opens Google Maps as before. */
+  const keyOf = li => { const i = $('img', li); return (i && i.getAttribute('src').match(/logo-([a-z]+)\./) || [])[1]; };
+  const has3d = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
+  let flyJs = null;
+  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=1'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('.sponsors .links a, .spmap .pop a'); if (!a || !/google\.com\/maps/.test(a.href) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const li = a.closest('li') || $$(':scope > li', list).find(x => keyOf(x) === a.dataset.key), ll = li && GEO[keyOf(li)]; if (!ll || !has3d()) return;
+    e.preventDefault(); a.setAttribute('aria-busy', 'true');
+    const done = () => a.removeAttribute('aria-busy'), lg = $('.lg', li);
+    loadFly().then(() => flyThere({ name: $('b', li).textContent.trim(), type: $('.type', li)?.textContent.trim() || '', deals: $('.deal strong', li)?.textContent.trim() || '', logo: $('img', li).getAttribute('src'),
+      tint: lg ? getComputedStyle(lg).backgroundColor : '#fff', ll, maps: a.href })).then(done).catch(() => { done(); location.href = a.href; });
+  });
   if (list && filt) {
     const sw = document.createElement('div'); sw.className = 'spview'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'View partners as');
     sw.innerHTML = '<button type="button" aria-pressed="true" data-v="list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>List</button><button type="button" aria-pressed="false" data-v="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Map</button>';
@@ -2845,7 +2838,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         $$(':scope > li', list).forEach(li => { const img = $('img', li); const key = img && (img.getAttribute('src').match(/logo-([a-z]+)\./) || [])[1]; const ll = GEO[key]; if (!ll) return;
           const name = $('b', li)?.textContent.trim(), type = $('.type', li)?.textContent.trim(), deal = $('.deal strong', li)?.textContent.trim() || '', dir = $('.links a', li)?.getAttribute('href');
           const icon = L.divIcon({ className: '', html: `<div class="pin"><img src="${esc(img.getAttribute('src'))}" alt=""></div>`, iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -20] });
-          const m = L.marker(ll, { icon, title: name }).bindPopup(`<div class="pop"><b>${esc(name)}</b><small>${esc(type)}</small>${deal ? `<span class="deal">${esc(deal)}</span>` : ''}${dir ? `<a href="${esc(dir)}" target="_blank" rel="noopener">Directions →</a>` : ''}</div>`);
+          const m = L.marker(ll, { icon, title: name }).bindPopup(`<div class="pop"><b>${esc(name)}</b><small>${esc(type)}</small>${deal ? `<span class="deal">${esc(deal)}</span>` : ''}${dir ? `<a data-key="${key}" href="${esc(dir)}" target="_blank" rel="noopener">Directions →</a>` : ''}</div>`);
           markers.push({ m, li }); });
         const g = L.featureGroup(markers.map(x => x.m)); map.fitBounds(g.getBounds().pad(.15)); }
       refresh(); setTimeout(() => map.invalidateSize(), 50);
