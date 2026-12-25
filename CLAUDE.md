@@ -208,10 +208,16 @@ Done with the skills in `.claude/skills/` (see its README). Keep these when edit
 ## 2026 look (Jarryl, 25 Dec 2026, from two TikToks on 2026 design trends)
 CSS block "2026 look" at the end of <style>. To undo it all, revert that one commit.
 - Bento gallery: `bento()` in the album script sizes the tiles so rows always close, for any number of albums. Write albums as usual.
-  The biggest tile goes to the newest album that has a real photo (videos look blurry that large). `data-pos="50% 92%"` on an `.album`
-  picks which part of its cover stays in view.
+  `data-pos="50% 92%"` on an `.album` picks which part of its cover stays in view.
+- NO BLURRY PICTURES, NOTHING CUT OFF (Jarryl, 25 Dec 2026: "make it not blurry at all, ensure this does not happen for the future"):
+  - After adding or changing ANY album ALWAYS run `python tools/make_covers.py`. It measures the real detail in each cover (an AI-enlarged
+    photo or a video still has many pixels but little detail) and stores it in `#cover-info`; `bento()` then gives soft covers small tiles.
+    If it prints "SOFT COVER", pick a sharper photo from the album with `data-cover` and ask Jarryl for the original file.
+  - Video-only albums: use the event poster as cover, not a video still. Add `data-text` when the cover has writing on it, so a tall tile
+    never cuts the sides off. Never AI-upscale a photo to use it big. `python tools/sharpness.py photo.jpg` checks any picture.
+  - Ask for photos as original files (AirDrop, Drive, email), not WhatsApp/Instagram screenshots. Big text must fit whole on every screen.
 - Liquid glass ONLY where something passes underneath: the menu, the phone bottom bar, captions on gallery photos. Not on plain cards.
-- Giant "SINGSOC" (`.giant`) closes the red join band. One giant word on the page is enough.
+- Giant type = the join headline "Come makan with us." across the column on laptops, whole. The extra "SINGSOC" word was removed (Jarryl, 25 Dec 2026: out of place, too big, cut off).
 - Soft 3D: the three game pictures are drawn SVGs (laksa bowl, "lah!" bubbles, stool with tissue packet). New game = same drawing style.
 - Phone bar shows only a full-width Join when no event is listed.
 
