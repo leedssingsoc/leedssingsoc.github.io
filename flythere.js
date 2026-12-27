@@ -1,14 +1,14 @@
 /* "Fly there": 3D directions to a partner from anywhere in the world (Jarryl, 25 Dec 2026). Loaded only when someone taps Directions.
    This file is open source under the MIT licence (a condition of the free Transitous timetable service).
    Free services, no keys, light use only:
-     MapLibre GL (cdnjs) + OpenFreeMap 3D map · FOSSGIS walking and driving routes (routing.openstreetmap.de)
+     MapLibre GL (vendor/) + OpenFreeMap 3D map · FOSSGIS walking and driving routes (routing.openstreetmap.de)
      Transitous (transitous.org): real bus, tram, train, coach and metro times · postcodes.io: UK postcodes · airports.json (OurAirports, public domain)
      air.json: which airlines link each airport to Leeds, from github.com/Jonty/airline-route-data (rebuild with tools/make_air.py, about twice a year)
    Times of trains and buses are real timetables. PRICES ARE ESTIMATES from the FARES rules below (sources checked 25 Dec 2026); flights are an
    estimate from distance. Always keep the words that say so. The visitor's position is asked for only when they tap, sent only to the route services
    and never stored. window.flyThere({ name, type, deals, logo, tint, ll:[lat,lon], maps }) opens it. */
 (function () {
-  const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.';
+  const LIB = 'vendor/maplibre/maplibre-gl.min.';
   const PLACES = { uni: { ll: [53.80690, -1.55620], label: 'Leeds University Union' }, station: { ll: [53.79560, -1.54760], label: 'Leeds train station' } };
   const BASE = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
   const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -327,7 +327,7 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
         <div class="fly-more" hidden></div>
         <p class="fly-note" hidden></p>
         <a class="fly-g" href="${esc(to.maps)}" target="_blank" rel="noopener">Open in Google Maps</a>
-        <p class="fly-priv">Your location goes to free map services just to work out the route. We don't see it or keep it.</p></div>`;
+        <p class="fly-priv">Your location goes to free map services just to work out the route. We don't see it or keep it. <a href="privacy.html#others" target="_blank">Which services?</a></p></div>`;
     $('.fly-x').addEventListener('click', () => dlg.close());
     const vb = $('.fly-v'), paint = () => { vb.innerHTML = SPK(voiceOn) + (voiceOn ? 'Voice on' : 'Voice off'); vb.setAttribute('aria-pressed', voiceOn); vb.setAttribute('aria-label', 'Voice directions'); }; paint(); vb.hidden = !synth; if (!synth) vb.style.display = 'none';
     vb.addEventListener('click', () => { voiceOn = !voiceOn; try { localStorage.setItem(KEY, voiceOn ? 'on' : 'off'); } catch (e) {} paint(); if (voiceOn) speak(vb.dataset.last || 'Voice on.'); else hush(); });
@@ -406,12 +406,18 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
   }
 
   /* Step 2: the ways to get there */
+  const memo = new Map();
   async function compare(from, label, tag) {
     const id = ++run, to = ctx.to; count('fly-go-' + tag); $('.fly-go').inert = true; $('.fly-find').hidden = true;
     say(dist(from, ctx.end) > 6e5 ? 'Checking flights, trains and boats…' : 'Checking walking, buses, trains and taxis…');
-    const list = await options(from, ctx.end, label, to.name); await Promise.race([ctx.ready, wait(9000)]);
+    // Placeholder rows straight away, and the same trip asked again within 3 minutes comes from memory (kinder to the free timetable service).
+    const sk = $('.fly-opts'); sk.onclick = null; sk.innerHTML = '<div class="sk" style="height:22px;width:42%"></div>' + '<div class="sk" style="height:62px"></div>'.repeat(4); sk.setAttribute('aria-busy', 'true'); sk.hidden = false;
+    const key = [from.map(x => x.toFixed(4)), ctx.end, label, later() ? when() : 'now'].join('|'), old = memo.get(key); let list;
+    if (old && Date.now() - old.t < 18e4) { list = old.list; ctx.later = old.later; } else { list = await options(from, ctx.end, label, to.name); if (ctx && list.length) memo.set(key, { t: Date.now(), list, later: ctx.later }); }
+    sk.removeAttribute('aria-busy'); await Promise.race([ctx.ready, wait(9000)]);
     if (id !== run || !map) return;
     $('.fly-go').inert = false;
+    if (!list.length || !map.getSource('way')) sk.hidden = true;
     if (!list.length) { $('.fly-find').hidden = false; return say("Couldn't work out a route just now. Google Maps below will still take you there."); }
     if (!map.getSource('way')) { $('.fly-find').hidden = false; return say('The map is slow to load. Try again, or use Google Maps below.'); }
     ctx.from = from; ctx.label = label; ctx.list = list; ctx.open = {}; showOptions();

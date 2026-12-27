@@ -37,7 +37,9 @@ for album in re.split(r'<div class="album"', gallery)[1:]:
     name = m.group(1); make(name, 640)
     w, h, rw, rh = real_size(root / name)
     if w > 640: make(name, 1280, 'lg-')
-    info[name] = [rw, rh, w, h]
+    # the photo's average colour, shown in its place until it loads
+    tint = '#%02x%02x%02x' % Image.open(root / name).convert('RGB').resize((1, 1), Image.BOX).getpixel((0, 0))
+    info[name] = [rw, rh, w, h, tint]
     if min(rw, rh) < 520:
         print(f'! SOFT COVER {name}: only about {rw}x{rh} of real detail, so it is shown small. Ask for the original photo or pick another with data-cover.')
 for name in re.findall(r'class="thumb" src="(?:covers/sm-)?([\w.-]+)"', html):

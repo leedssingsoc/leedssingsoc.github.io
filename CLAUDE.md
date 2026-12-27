@@ -238,6 +238,20 @@ CSS block "2026 look" at the end of <style>. To undo it all, revert that one com
   with reduced motion or when the tile is off screen). No more page-wide effects: the site has enough motion.
 - Phone bar shows only a full-width Join when no event is listed.
 
+## Polish and legal layer (Jarryl, 27 Dec 2026, from five TikToks on UI details, UX laws and website law)
+`polish.css` + `polish.js` (raise `?v=` in index.html after editing) and `privacy.html`. Keep these true:
+- NOTHING loads from Google Fonts, cdnjs or other CDNs: fonts are in `fonts/`, map code and the GoatCounter script in `vendor/`. Any new library or font
+  goes in there too, with its licence file. New outside service = add it to the table in `privacy.html` and change its "Last updated" date.
+- No cookie banner, because there are no cookies and no tracking. Adding ANY cookie, advert, pixel, session replay or embedded Instagram/YouTube player
+  changes that: ask Jarryl first. New things saved in the browser must be listed in `privacy.html`.
+- Photo removal requests: take the photo down from the album, `thumbs/`, `covers/` and the hero lists, then push. No reason needed.
+- Never add fake reviews, made-up numbers, hidden fees or pre-ticked boxes. Every image needs alt text; small red text uses --red-ink.
+- Search (Ctrl/Cmd K, "/" or the menu-bar button) reads events, albums, partners, games and FAQ from the page, so nothing extra to do for new ones.
+- Pop-ups: `showModal()` is wrapped, so every <dialog> gets phone-back closing, and those with .sheet-top/.qz-top get swipe-down. Toasts with Undo: `toast()`.
+- Join steps are ticked by the visitor and not saved. Game sounds are made live and OFF by default.
+- Directions show placeholder rows while loading and reuse the same trip for 3 minutes.
+- `make_covers.py` also stores each cover's average colour, shown until the photo loads (a flat colour, never a blur).
+
 ## Play section (Jarryl, 26 Nov 2026)
 `#play` (between Gallery and Committee, "Play" in the menu) holds little games as tiles. Live: "Which hawker dish are you?"
 quiz (`dialog#quiz`, script before GoatCounter): 5 questions, 10 dishes (scores per answer in `Q`, results in `D`; ties random,

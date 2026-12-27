@@ -22,8 +22,17 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E2A2F">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600&display=swap">
+<!-- Fonts are served from this site (fonts/), so no visitor details go to Google. -->
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600 800;font-display:swap;src:url(fonts/bricolage-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600 800;font-display:swap;src:url(fonts/bricolage-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Caveat";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/caveat-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Caveat";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/caveat-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/figtree-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/figtree-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
 <style>
 /* Layout: built from the society logo (skyline teal + Singapore red on white). Paper page, real photos as taped prints, plain cards, one teal band and one red band. */
 :root{
@@ -842,7 +851,9 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
 @media (prefers-reduced-transparency:reduce){.nav{background:var(--paper)}.nextbar{background:var(--band)}.nav,.nextbar{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .sponsors .links a[aria-busy]{opacity:.55}
 </style>
+<link rel="stylesheet" href="polish.css?v=1">
 
+<a class="skiplink" href="#about">Skip to the main part</a>
 <nav class="nav" aria-label="Main">
   <div class="wrap">
     <a class="mark" href="#top"><img class="sky" src="skyline.png" alt="" width="72" height="20"><span>Leeds <span class="r">Singaporean</span> Society<small>University of Leeds · LUU</small></span></a>
@@ -1494,10 +1505,11 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
     <span class="footlogo"><img src="logo.png" alt="Leeds Singaporean Society" width="432" height="202" loading="lazy"></span>
     <span class="hand foot-kopi">Made in Leeds, fuelled by kopi.</span>
     <span>Leeds University Union · <a href="https://www.instagram.com/leedssingsoc/" target="_blank" rel="noopener">@leedssingsoc</a> · leedssingaporeansociety@gmail.com</span>
+    <span class="footlegal"><a href="privacy.html">Privacy and terms</a><a href="privacy.html#photos">Ask us to remove a photo</a><a href="privacy.html#access">Accessibility</a><span>No cookies on this site.</span></span>
   </div>
 </footer>
 
-<script type="application/json" id="cover-info">{"monsta-kpop-wonderland-poster.jpg": [900, 1125, 900, 1125], "gallery-xmas-market.jpg": [465, 625, 1162, 1562], "singles-night-poster.jpg": [450, 594, 901, 1189], "gallery-lasertag-vests.jpg": [2000, 1500, 2000, 1500], "gallery-paintball-recap.jpg": [640, 852, 1600, 2130], "gallery-ntu-group.jpg": [900, 675, 900, 675], "monsta-obsession-poster.jpg": [810, 1015, 900, 1128], "gallery-otley-ratatouille-2.jpg": [810, 608, 900, 675], "halloween-cover.jpg": [763, 562, 848, 624], "gallery-lift.jpg": [1200, 900, 1200, 900]}</script>
+<script type="application/json" id="cover-info">{"monsta-kpop-wonderland-poster.jpg": [900, 1125, 900, 1125, "#4897e3"], "gallery-xmas-market.jpg": [465, 625, 1162, 1562, "#756a5c"], "singles-night-poster.jpg": [450, 594, 901, 1189, "#82544c"], "gallery-lasertag-vests.jpg": [2000, 1500, 2000, 1500, "#4b3c83"], "gallery-paintball-recap.jpg": [640, 852, 1600, 2130, "#8f7c3c"], "gallery-ntu-group.jpg": [900, 675, 900, 675, "#636973"], "monsta-obsession-poster.jpg": [810, 1015, 900, 1128, "#38151c"], "gallery-otley-ratatouille-2.jpg": [810, 608, 900, 675, "#56483a"], "halloween-cover.jpg": [763, 562, 848, 624, "#876552"], "gallery-lift.jpg": [1200, 900, 1200, 900, "#7e715d"]}</script>
 <script type="application/json" id="extra-events">[]</script>
 
 <script>
@@ -2076,10 +2088,9 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
       const nP = $$('figure.print', al).length, nV = $$('video', al).length;
       const count = [nP ? nP + (nP > 1 ? ' photos' : ' photo') : '', nV ? nV + (nV > 1 ? ' videos' : ' video') : ''].filter(Boolean).join(' · ');
       const b = document.createElement('button'); b.className = 'acover'; b.type = 'button';
-      b.setAttribute('aria-label', 'Open album: ' + title + (date ? ', ' + date : ''));
       b.innerHTML = `<img class="ph" alt="" width="4" height="5" loading="lazy" src="covers/${esc(cover)}">` +
         ($('.viral', al) ? '<span class="viral"><i></i>Viral</span>' : '') +
-        `<span class="cap"><span class="t">${esc(title)}</span><span class="m"><span class="hand">${esc(date)}</span><span>${esc(count)}</span></span>${!img && vid ? '<span class="play" aria-hidden="true"></span>' : ''}</span>`;
+        `<span class="cap"><span class="sr">Open album: </span><span class="t">${esc(title)}</span><span class="m"><span class="hand">${esc(date)}</span><span>${esc(count)}</span></span>${!img && vid ? '<span class="play" aria-hidden="true"></span>' : ''}</span>`;
       $('.ph', b).addEventListener('error', e => { e.target.removeAttribute('srcset'); e.target.src = cover; }, { once: true });  // no small copy yet: use the full photo
       b.dataset.cover = cover;
       b.addEventListener('click', () => grow(b, () => openSheet(i), true));
@@ -2094,6 +2105,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
       const W = grid.clientWidth; if (!W) return; laidOut = W;
       const phone = innerWidth <= 760, gap = phone ? 10 : 14, most = phone ? 2 : 4, target = phone ? 215 : Math.min(330, W * .3), dpr = Math.min(2.5, Math.max(2, devicePixelRatio || 1));
       const tiles = [...grid.children].map(el => { const im = $('.ph', el), d = info[el.dataset.cover];
+        if (d && d[4]) im.style.backgroundColor = d[4];   // the photo's own colour shows until it arrives
         if (d) return { el, im, ar: d[2] / d[3], real: d[0], w: d[2] };
         return { el, im, ar: im.naturalWidth > 4 ? im.naturalWidth / im.naturalHeight : .8, real: 500, w: 0 }; });
       const n = tiles.length, best = [{ cost: 0 }];
@@ -2821,7 +2833,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   const keyOf = li => { const i = $('img', li); return (i && i.getAttribute('src').match(/logo-([a-z]+)\./) || [])[1]; };
   const has3d = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
   let flyJs = null;
-  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=3'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
+  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=4'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('.sponsors .links a, .spmap .pop a'); if (!a || !/google\.com\/maps/.test(a.href) || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const li = a.closest('li') || $$(':scope > li', list).find(x => keyOf(x) === a.dataset.key), night = a.dataset.night && monstaNights()[+a.dataset.night], ll = night ? night.ll : li && GEO[keyOf(li)]; if (!ll || !has3d()) return;
@@ -2837,8 +2849,8 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
     const mapEl = document.createElement('div'); mapEl.className = 'spmap'; mapEl.hidden = true; list.before(mapEl);
     let map = null, markers = [];
     const loadLeaflet = () => new Promise((res, rej) => { if (window.L) return res();
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l);
-      const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet/leaflet.min.css'; document.head.appendChild(l);
+      const s = document.createElement('script'); s.src = 'vendor/leaflet/leaflet.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     function refresh() { if (!map) return; markers.forEach(({ m, li }) => { if (li.hidden) m.remove(); else m.addTo(map); }); }
     async function showMap() {
       list.hidden = true; mapEl.hidden = false; count('partners-map');
@@ -2864,7 +2876,9 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   }
 })();
 </script>
-<script data-goatcounter="https://leedssingsoc.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script src="polish.js?v=1"></script>
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/privacy.html*"},"eagerness":"moderate"}]}</script>
+<script data-goatcounter="https://leedssingsoc.goatcounter.com/count" async src="vendor/goatcounter-count.js"></script>
 
 <script>
 /* Poster slideshow for events with more than one poster (e.g. two rooms). Auto-advances only while on screen,
