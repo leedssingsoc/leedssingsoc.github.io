@@ -38,6 +38,10 @@ dialog.cmd::backdrop{background:rgba(8,20,23,.55)}
 .cmd-list [role=option] b{font-weight:600;flex:1;min-width:0;line-height:1.25}
 .cmd-list [role=option] small{color:var(--muted);font-size:13.5px;text-align:right;max-width:46%}
 .cmd-list [aria-selected=true]{background:#EAF0EE}
+.cmd-list b em{display:block;font-style:normal;font-weight:400;font-size:14px;line-height:1.4;color:var(--muted);margin-top:2px}
+.cmd-list mark{background:#FBE3A6;color:inherit;border-radius:3px}
+.cmd-fix{padding:10px 10px 4px;color:var(--muted);font-size:14.5px}
+.hit{outline:4px solid var(--red)!important;outline-offset:7px;border-radius:8px}#join .hit{outline-color:#fff!important}
 .cmd-none{padding:22px 12px;color:var(--muted)}
 .cmd-foot{display:flex;gap:16px;padding:9px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 @media (pointer:coarse){.cmd-foot{display:none}}

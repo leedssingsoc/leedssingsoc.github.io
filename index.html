@@ -851,7 +851,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
 @media (prefers-reduced-transparency:reduce){.nav{background:var(--paper)}.nextbar{background:var(--band)}.nav,.nextbar{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .sponsors .links a[aria-busy]{opacity:.55}
 </style>
-<link rel="stylesheet" href="polish.css?v=1">
+<link rel="stylesheet" href="polish.css?v=2">
 
 <a class="skiplink" href="#about">Skip to the main part</a>
 <nav class="nav" aria-label="Main">
@@ -2311,6 +2311,8 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
     { q: 'Your role in the group project?', a: [['📋', 'Made the plan, did the slides', { chickenrice: 2 }], ['🎤', 'Presented with full confidence', { laksa: 1, chillicrab: 2 }], ['⏰', 'Pulled it off the night before', { ckt: 2, prata: 1 }], ['🍪', 'Brought snacks, kept morale up', { satay: 1, icekachang: 2 }]] },
     { q: 'Pick a Singlish word.', a: [['😤', 'Shiok', { laksa: 1, chillicrab: 1, hokkienmee: 1 }], ['🙃', 'Paiseh', { kaya: 2, hokkienmee: 2 }], ['🪑', 'Chope', { chickenrice: 1, nasilemak: 2 }], ['😴', 'Bo jio!', { satay: 2, prata: 2 }]] },
   ];
+  // So the search menu can find the quiz by its dishes and questions.
+  const tile = document.querySelector('.ptile[data-open="quiz"]'); if (tile) tile.dataset.words = Object.values(D).map(d => [d.n, d.tag, d.d, ...d.t].join(' ')).concat(Q.map(x => x.q + ' ' + x.a.map(y => y[1]).join(' '))).join(' ');
   let step = 0, score = {};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const count = name => { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: name, event: true }); };
@@ -2876,7 +2878,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   }
 })();
 </script>
-<script src="polish.js?v=1"></script>
+<script src="polish.js?v=2"></script>
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/privacy.html*"},"eagerness":"moderate"}]}</script>
 <script data-goatcounter="https://leedssingsoc.goatcounter.com/count" async src="vendor/goatcounter-count.js"></script>
 

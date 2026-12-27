@@ -58,27 +58,69 @@
   const go = id => { const a = document.createElement('a'); a.href = '#' + id; a.hidden = true; document.body.append(a); a.click(); a.remove(); };
   const WORDS = { events: 'whats on party trip social calendar tickets', gallery: 'photos pictures videos albums', play: 'games fun', committee: 'team president vice treasurer secretary people who', sponsors: 'partners discounts deals food perks', faq: 'questions help', join: 'member membership sign up' };
   function items() {
-    const out = [], add = (g, t, s, k, run) => t && out.push({ g, t, s: s || '', k: (t + ' ' + (s || '') + ' ' + (k || '')).toLowerCase(), run });
+    const out = [], add = (g, t, s, k, run, b) => t && out.push({ g, t, s: s || '', k: hay(t + ' ' + (s || '') + ' ' + (k || '') + ' ' + (b || '')), ct: hay(t), cs: hay(s || ''), b: (b || '').replace(/\s+/g, ' ').trim(), run });
     const mem = $('.join a[href*="memberships"]');
-    $$('.events > article.card').filter(c => !c.hidden).forEach(c => add('Events', text('.ftitle', c), text('.chip.hot', c), 'event ' + text('.venue b', c), () => go(c.id || 'events')));
+    $$('.events > article.card').filter(c => !c.hidden).forEach(c => add('Events', text('.ftitle', c), text('.chip.hot', c), 'event', () => go(c.id || 'events'), said(c)));
+    // People: name, role, course and everything on their profile.
+    $$('.team .member').forEach(m => add('People', text('h3', m), text('.role', m), 'committee team who', () => { const t = $('.mtoggle', m); if (t && t.getAttribute('aria-expanded') === 'false') t.click(); land(m); }, [text('.course', m), ...$$('.about div', m).map(d => text('dt', d) + ': ' + text('dd', d)), text('.says', m)].join('. ')));
+    // Past events keep the details of their old event card (line-up, venue, prices).
+    $$('.past .row').filter(x => !x.hidden).forEach(x => { const c = x.dataset.after && $(`.events > article.card[data-until="${x.dataset.after}"]`);
+      add('Past events', text('h4', x), text('.when', x), 'past event', () => { if (!x.offsetParent) $('.pastmore')?.click(); land(x); }, text(':scope > div > p', x) + (c ? ' ' + said(c) : '')); });
     if (mem) add('Quick links', 'Become a member', 'LUU website ↗', 'join buy membership card', () => mem.click());
     add('Quick links', 'Follow us on Instagram', '@leedssingsoc ↗', 'insta contact message', () => $('.join a[href*="instagram.com"]').click());
     add('Quick links', 'Copy our email address', '', 'contact sponsor email', () => { go('sponsors'); $('#copy').click(); });
     [...$$('#menu a'), $('.nav .join-top')].filter(Boolean).forEach(a => { const id = a.getAttribute('href').slice(1); add('Sections', a.textContent.trim(), '', WORDS[id], () => go(id)); });
-    $$('.ptile').forEach(t => add('Games', text('.pt-t', t), text('.pt-m', t), 'play game quiz translator', () => t.click()));
-    $$('ul.sponsors > li').forEach(li => { const n = text('b', li), dir = $('.links a[href*="google.com/maps"]', li); add('Partners', n, text('.deal strong', li), text('.type', li) + ' ' + (li.dataset.cat || '') + ' boba directions discount', () => {
-      $('.spfilter button')?.click(); $('.spview [data-v="list"]')?.click(); li.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' }); const s = $('.sp', li); s.classList.remove('found'); void s.offsetWidth; s.classList.add('found'); (dir || $('a', li))?.focus({ preventScroll: true }); }); });
-    $$('.albums .acover').forEach(b => add('Albums', text('.t', b), text('.m .hand', b), 'photos album video', () => { b.scrollIntoView({ block: 'center', behavior: 'auto' }); setTimeout(() => b.click(), 60); }));
-    $$('.faq details').forEach(d => add('Questions', text('summary', d), '', d.textContent.toLowerCase(), () => { d.open = true; go('faq'); }));
+    $$('.ptile').forEach(t => add('Games', text('.pt-t', t), text('.pt-m', t), 'play game quiz translator', () => t.click(), (t.dataset.words || '') + ' ' + $$('dialog.quizbox').filter(d => text('b', d) === text('.pt-t', t)).map(d => d.textContent).join(' ')));
+    if ($('.sponsors')) add('Quick links', 'Directions and trip times to our partners', '', 'train bus coach flight ferry drive walk travel route map transport how to get there', () => { go('sponsors'); setTimeout(() => $('.spview [data-v="map"]')?.click(), 600); });
+    $$('ul.sponsors > li').forEach(li => { const n = text('b', li), dir = $('.links a[href*="google.com/maps"]', li); add('Partners', n, text('.deal strong', li), text('.type', li) + ' ' + (li.dataset.cat || '').replace('night', 'nightlife') + ' boba directions discount', () => {
+      $('.spfilter button')?.click(); $('.spview [data-v="list"]')?.click(); li.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' }); const s = $('.sp', li); s.classList.remove('found'); void s.offsetWidth; s.classList.add('found'); (dir || $('a', li))?.focus({ preventScroll: true }); }, said(li)); });
+    $$('.albums .acover').forEach(b => add('Albums', text('.t', b), text('.m .hand', b), 'photos album video', () => album(b)));
+    // Every photo caption, photo description and video line inside the albums.
+    const covers = $$('.albums .acover');
+    $$('.album-store .album').forEach((al, i) => { const where = text('.album-title h3', al), day = text('.album-title .hand', al);
+      $$('figure,.vid-cap', al).forEach(f => { if (f.matches('.vid-cap') && f.closest('figure')) return; const vid = $('video', f), row = f.closest('.vidrow'), cap = text('figcaption', f) || (f.matches('figure') ? '' : f.textContent.replace(/\s+/g, ' ').trim());
+        const alt = vid ? vid.getAttribute('aria-label') || '' : $('img', f)?.alt || '', lines = vid && row ? $$('.vcaps li', row).map(l => l.textContent.trim()).join(' · ') : '';
+        add(vid ? 'Videos' : 'Photos', cap || alt || where, where, day + ' ' + (vid ? 'video' : 'photo'), () => album(covers[i], f), [cap ? alt : '', lines].filter(Boolean).join('. ')); }); });
+    $$('.faq details').forEach(d => add('Questions', text('summary', d), '', '', () => { d.open = true; land(d); }, $$(':scope > :not(summary)', d).map(x => x.textContent).join(' ')));
     add('Quick links', 'Privacy, terms and photo removal', '', 'legal cookies data gdpr accessibility delete', () => { location.href = 'privacy.html'; });
-    return out;
+    // Whatever is left: any other sentence on the page, so nothing written here is out of reach.
+    const seen = new Set(), NAMES = { top: 'Home', FOOTER: 'Bottom of the page' };
+    $$('body > *:not(script):not(style):not(dialog):not(nav):not(.nav):not(.nextbar):not(.toast):not(#intro)').forEach(root => $$('h1,h2,h3,h4,p,li,dt,dd,figcaption,.pdesc,.q-lang,.bh-langs,.city,span,small,a,b', root).concat(root).forEach(el => {
+      if (el.closest('.team .member,.reel,article.card,.past .row,ul.sponsors > li,.faq details,.albums,.album-store,.ptile,.nextup,.flap,script,style,button,[aria-hidden="true"]') || !el.offsetParent) return;
+      if (!/^(H\d|P|LI|DT|DD|FIGCAPTION)$/.test(el.tagName) && el.closest('h1,h2,h3,h4,p,li,dt,dd,figcaption')) return;
+      if ($('h1,h2,h3,h4,p,li,dt,dd,figcaption', el)) return; if (el.tagName === 'SPAN' && $('span', el)) return;
+      const t = el.textContent.replace(/\s+/g, ' ').trim(), key = hay(t); if (t.length < 2 || !/[\p{L}\p{N}]/u.test(t) || seen.has(key)) return; seen.add(key);
+      const sec = el.closest('section,header,footer'), name = sec ? NAMES[sec.id] || NAMES[sec.tagName] || text(`#menu a[href="#${sec.id}"]`) || text('h2', sec) : 'Home';
+      out.push({ g: 'On the page', t, s: name, k: key, ct: '', cs: '', b: '', long: true, run: () => land(el) }); }));
+    const band = $('.band'); if (band) new Set($$('span', band).map(x => x.textContent.trim())).forEach(t => t && out.push({ g: 'On the page', t, s: 'Moving strip', k: hay(t), ct: '', cs: '', b: '', long: true, run: () => land(band) }));
+    $$('[id^="q-"][id$="-say"]').forEach(x => { const t = x.closest('p,li,div').textContent.replace(/\s+/g, ' ').trim(); out.push({ g: 'On the page', t, s: 'Phrase of the day', k: hay(t), ct: '', cs: '', b: '', long: true, run: () => land(x.closest('p,li,div')) }); });
+    return out.concat(legal);
+  }
+  // All the words in an element, with a space between blocks and without buttons or live countdowns.
+  function said(el) { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, n => n.parentElement.closest('button,script,style,.calbtn,[data-cd],.vidrow,video') ? 2 : 1), a = []; let n; while ((n = w.nextNode())) { const t = n.data.trim(); if (t) a.push(t); } return a.concat($$('img[alt],video[aria-label]', el).map(i => i.alt || i.getAttribute('aria-label') || '')).filter(Boolean).join(' '); }
+  // Go to a spot on the page and ring it, correcting once pictures above have loaded.
+  function land(el, box) {
+    const to = b => el.scrollIntoView({ behavior: b, block: el.offsetHeight > innerHeight * .7 ? 'start' : 'center' }), seen = () => { const r = el.getBoundingClientRect(); return r.top > 60 && r.top < innerHeight * .6; };
+    el.style.scrollMarginTop = '92px';
+    to(calm() || box ? 'auto' : 'smooth'); let n = 0; const stop = () => clearInterval(t), t = setInterval(() => { if (++n > 5) return stop(); if (n > 2 && !seen()) to('auto'); }, 350);
+    ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, stop, { once: true, passive: true }));
+    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 3200);
+  }
+  function album(cover, spot) { cover.scrollIntoView({ block: 'center', behavior: 'auto' }); setTimeout(() => { cover.click(); if (spot) setTimeout(() => land(spot, true), calm() ? 60 : 520); }, 60); }
+  // The privacy page is searched too. It's read once, the first time someone opens the search.
+  let legal = [], asked = false;
+  function readLegal() {
+    if (asked) return; asked = true;
+    fetch('privacy.html').then(r => r.ok ? r.text() : Promise.reject()).then(h => { const d = new DOMParser().parseFromString(h, 'text/html'); let id = '', head = 'Privacy and terms';
+      $$('h2[id],main p,main li,body p,body li', d).filter((x, i, a) => a.indexOf(x) === i).forEach(x => { if (x.tagName === 'H2') { id = x.id; head = x.textContent.trim(); } if ($('p,li', x)) return; const t = x.textContent.replace(/\s+/g, ' ').trim(), at = id; if (t.length > 2) legal.push({ g: 'Privacy and terms', t, s: x.tagName === 'H2' ? '' : head, k: hay(t + ' ' + head), ct: x.tagName === 'H2' ? hay(t) : '', cs: '', b: '', long: true, run: () => { location.href = 'privacy.html' + (at ? '#' + at : ''); } }); });
+      if (cmd && cmd.open) { all = items(); const q = $('input', cmd).value; if (q) draw(q); } }).catch(() => { asked = false; });
   }
   let cmd = null, list = [], cur = 0, all = [];
   function openCmd() {
     if (cmd && cmd.open) return cmd.close(); if ($('dialog[open]')) return;
     if (!cmd) {
       cmd = document.createElement('dialog'); cmd.className = 'cmd'; cmd.setAttribute('aria-label', 'Search the site');
-      cmd.innerHTML = `<div class="cmd-top">${LENS}<input type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Search the site" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Events, partners, photos, questions"><button type="button" aria-label="Close search">×</button></div><div class="cmd-list" id="cmd-list" role="listbox" aria-label="Results"></div><div class="cmd-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>`;
+      cmd.innerHTML = `<div class="cmd-top">${LENS}<input type="text" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Search the site" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Search names, events, deals, photos"><button type="button" aria-label="Close search">×</button></div><div class="cmd-list" id="cmd-list" role="listbox" aria-label="Results"></div><div class="cmd-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>`;
       document.body.append(cmd); const inp = $('input', cmd);
       $('button', cmd).onclick = () => cmd.close(); cmd.addEventListener('click', e => { if (e.target === cmd) cmd.close(); const o = e.target.closest('[role=option]'); if (o) pick(+o.dataset.i); });
       cmd.addEventListener('pointermove', e => { const o = e.target.closest('[role=option]'); if (o && +o.dataset.i !== cur && e.pointerType === 'mouse') mark(+o.dataset.i, true); });
@@ -86,18 +128,41 @@
       inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); mark((cur + 1) % list.length); } else if (e.key === 'ArrowUp') { e.preventDefault(); mark((cur - 1 + list.length) % list.length); } else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pick(cur); } });
       cmd.addEventListener('close', () => document.documentElement.classList.remove('noscroll'));
     }
-    all = items(); $('input', cmd).value = ''; draw(''); cmd.showModal(); document.documentElement.classList.add('noscroll'); $('input', cmd).focus(); count('open-search');
+    all = items(); readLegal(); $('input', cmd).value = ''; draw(''); cmd.showModal(); document.documentElement.classList.add('noscroll'); $('input', cmd).focus(); count('open-search');
   }
-  const clean = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '');
+  // Words are compared without accents or capitals, in any language. "K-pop", "kpop" and "k pop" all match.
+  const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/['’‘]/g, '');
+  const words = s => plain(s).split(/\s+/).map(x => x.replace(/[^\p{L}\p{M}\p{N}]/gu, '')).filter(Boolean);
+  function hay(s) { const a = plain(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(), b = words(s).join(' '); return ' ' + a + (a === b ? '' : ' ' + b) + ' '; }
+  const has = (h, a) => a.length < 3 && /^[a-z0-9]+$/.test(a) ? h.includes(' ' + a) : h.includes(a);   // one or two letters: starts of words only
+  function score(x, w) {
+    if (!w.every(a => has(x.k, a))) return 0;
+    return w.reduce((n, a) => n + (x.ct.startsWith(' ' + a) ? 7 : x.ct.includes(' ' + a) ? 5 : x.cs.includes(' ' + a) ? 4 : has(x.ct, a) ? 3 : x.k.includes(' ' + a + ' ') ? 2 : x.k.includes(' ' + a) ? 1.5 : 1), x.long ? 0 : 1);
+  }
+  // A small typo ("Yadria", "haloween"): swap the word for the closest one that is really on the site.
+  function near(a, v) {
+    if (a.length < 4 || v.length < 3 || Math.abs(a.length - v.length) > 1) return false; let i = 0; while (i < a.length && a[i] === v[i]) i++;
+    return a.slice(i + 1) === v.slice(i + 1) || a.slice(i + 1) === v.slice(i) || a.slice(i) === v.slice(i + 1) || (a[i] === v[i + 1] && a[i + 1] === v[i] && a.slice(i + 2) === v.slice(i + 2));
+  }
+  function mend(w) { const vocab = new Map(); all.forEach(x => x.k.split(' ').forEach(v => v && vocab.set(v, (vocab.get(v) || 0) + (x.long ? 1 : 3)))); return w.map(a => { if (all.some(x => has(x.k, a))) return a; let b = a, n = 0; vocab.forEach((c, v) => { if (c > n && near(a, v)) { b = v; n = c; } }); return b; }); }
+  // The bit of the text that matched, so it's clear why a result is there.
+  function bit(t, w, max) {
+    if (t.length <= max) return t; const low = t.toLowerCase(); let i = -1; for (const a of w) { i = low.indexOf(a); if (i > -1) break; }
+    if (i < 0) i = 0; let from = Math.max(0, i - Math.round(max * .35)); if (from) from = t.indexOf(' ', from) + 1; let to = Math.min(t.length, from + max); if (to < t.length) to = Math.max(t.lastIndexOf(' ', to), i + 1);
+    return (from ? '… ' : '') + t.slice(from, to).trim() + (to < t.length ? ' …' : '');
+  }
+  function lit(el, t, w) { const re = w.length && new RegExp('(' + w.map(a => a.replace(/[^\p{L}\p{M}\p{N}]/gu, '')).filter(Boolean).sort((a, b) => b.length - a.length).join('|') + ')', 'giu'); (re ? t.split(re) : [t]).forEach((p, i) => { if (i % 2) { const m = document.createElement('mark'); m.textContent = p; el.append(m); } else el.append(p); }); }
   function draw(q) {
-    const w = clean(q).split(/\s+/).filter(Boolean), box = $('.cmd-list', cmd);
-    if (!w.length) list = all.filter(x => ['Events', 'Quick links', 'Sections', 'Games'].includes(x.g));
-    else { const s = x => { const k = clean(x.k), t = clean(x.t); return w.every(a => k.includes(a)) ? w.reduce((n, a) => n + (t.startsWith(a) ? 6 : (' ' + t).includes(' ' + a) ? 4 : t.includes(a) ? 2 : (' ' + k).includes(' ' + a) ? 1 : 0), 1) : 0; };
-      const sc = new Map(all.map(x => [x, s(x)])), best = {}; list = all.filter(x => sc.get(x)); list.forEach(x => { best[x.g] = Math.max(best[x.g] || 0, sc.get(x)); }); list.sort((a, b) => best[b.g] - best[a.g] || (a.g < b.g ? -1 : a.g > b.g ? 1 : sc.get(b) - sc.get(a))); list = list.slice(0, 24); }
-    if (!w.length) { const ord = ['Events', 'Quick links', 'Sections', 'Games']; list.sort((a, b) => ord.indexOf(a.g) - ord.indexOf(b.g)); }
-    box.textContent = ''; if (!list.length) { const p = document.createElement('p'); p.className = 'cmd-none'; p.textContent = 'Nothing found. Try a shorter word, or ask us on Instagram.'; box.append(p); }
+    let w = words(q), fixed = ''; const typed = w.length > 0, box = $('.cmd-list', cmd);
+    if (!typed) list = all.filter(x => ['Events', 'Quick links', 'Sections', 'Games'].includes(x.g));
+    else {
+      const run = () => { const sc = new Map(all.map(x => [x, score(x, w)])), best = {}; list = all.filter(x => sc.get(x)); list.forEach(x => { best[x.g] = Math.max(best[x.g] || 0, sc.get(x)); }); list.sort((a, b) => best[b.g] - best[a.g] || (a.g < b.g ? -1 : a.g > b.g ? 1 : sc.get(b) - sc.get(a))); };
+      run(); if (!list.length) { const m = mend(w); if (m.join() !== w.join()) { w = m; run(); if (list.length) fixed = m.join(' '); } } list = list.slice(0, 80);
+    }
+    if (!typed) { const ord = ['Events', 'Quick links', 'Sections', 'Games']; list.sort((a, b) => ord.indexOf(a.g) - ord.indexOf(b.g)); }
+    box.textContent = ''; if (fixed) { const p = document.createElement('p'); p.className = 'cmd-fix'; p.textContent = `Showing results for “${fixed}”`; box.append(p); } if (!list.length) { const p = document.createElement('p'); p.className = 'cmd-none'; p.textContent = 'Nothing found. Try a shorter word, or ask us on Instagram.'; box.append(p); }
     let g = ''; list.forEach((x, i) => { if (x.g !== g) { g = x.g; const h = document.createElement('h3'); h.setAttribute('role', 'presentation'); h.textContent = g; box.append(h); }
-      const o = document.createElement('div'); o.setAttribute('role', 'option'); o.id = 'cmd-' + i; o.dataset.i = i; const b = document.createElement('b'); b.textContent = x.t; o.append(b); if (x.s) { const s = document.createElement('small'); s.textContent = x.s; o.append(s); } box.append(o); });
+      const o = document.createElement('div'); o.setAttribute('role', 'option'); o.id = 'cmd-' + i; o.dataset.i = i; const b = document.createElement('b'); lit(b, typed && x.long ? bit(x.t, w, 110) : x.t, typed ? w : []); if (typed && x.b && !w.every(a => has(x.ct, a) || has(x.cs, a))) { const e = document.createElement('em'); lit(e, bit(x.b, w.filter(a => !has(x.ct, a)), 90), w); b.append(e); } o.append(b); if (x.s) { const s = document.createElement('small'); s.textContent = x.s; o.append(s); } box.append(o); });
     cur = 0; mark(0); box.scrollTop = 0;
   }
   function mark(i, quiet) { cur = i || 0; $$('[role=option]', cmd).forEach((o, k) => { o.setAttribute('aria-selected', k === cur); if (k === cur && !quiet) o.scrollIntoView({ block: 'nearest' }); }); const inp = $('input', cmd); list.length ? inp.setAttribute('aria-activedescendant', 'cmd-' + cur) : inp.removeAttribute('aria-activedescendant'); }
