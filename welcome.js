@@ -1,6 +1,6 @@
-/* Welcome page (Jarryl, 27 Dec 2026): shown on someone's first visit in place of the old loading animation. A glass card on laptops, a phone
-   lock screen on phones, with an NDP flypast behind. There is no login: nothing is asked for, sent or stored except "seen it" (introSeen).
-   index.html decides whether to load this file; links to a section (#...) skip it, and ?welcome always shows it.
+/* Welcome page (Jarryl, 27 Dec 2026): shown on every visit in place of the old loading animation. A glass card on laptops, a phone
+   lock screen on phones, with an NDP flypast behind. There is no login: nothing is asked for, sent or stored.
+   index.html decides whether to load this file; a link to a section (#...) opens on that section afterwards.
    It lives in a shadow root so its styles and the page's never mix. Emblem shapes: flag-icons 7.10.0 (MIT). */
 (() => {
 const D = document.documentElement; if (!D.classList.contains('welcome') || !document.body.attachShadow) { D.classList.remove('welcome', 'welcome-wait'); return; }
@@ -105,11 +105,12 @@ const unit = CSS.supports('height', '1svh') ? 'svh' : 'vh';
 root.innerHTML = '<style>' + CSS_.replace(/(\d)vh\b/g, '$1' + unit) + '</style>' + HTML_;
 document.body.append(host);
 const $ = s => root.querySelector(s), G = $('#gate'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, asleep = [];
-let leaving = false, done = false;
+let leaving = false, done = false, going = false;
 const reveal = () => D.classList.remove('welcome-wait');
 const esc = e => { if (e.key === 'Escape') lift(); };
 const finish = () => { if (done) return; done = true; reveal(); D.classList.remove('welcome'); asleep.forEach(e => e.inert = false); removeEventListener('keydown', esc); host.remove();
-  try { localStorage.setItem('introSeen', '1'); } catch (e) {} if (window.clockSpin) clockSpin(); };
+  try { localStorage.removeItem('introSeen'); } catch (e) {} if (window.clockSpin) clockSpin(); if (!going && location.hash.length > 1) go(location.hash); };
+const go = to => { const el = document.getElementById(to.slice(1)); if (!el) return; const l = document.createElement('a'); l.href = to; l.id = 'welcome-link'; l.hidden = true; document.body.append(l); l.click(); l.remove(); };
 let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;
 root.querySelectorAll('.w').forEach(g=>g.dataset.w.split(';').forEach(q=>{const [x,y,n,m,dx,dy]=q.split(',').map(Number);for(let i=0;i<n;i++)for(let j=0;j<m;j++){if(R()<.3)continue;const e=document.createElementNS('http://www.w3.org/2000/svg','rect');e.setAttribute('class','lit');e.setAttribute('x',x+i*dx);e.setAttribute('y',y+j*dy);e.setAttribute('width',dx*.42);e.setAttribute('height',Math.max(dx*.7,8));e.style.animationDelay=-R()*20+'s';e.style.animationDuration=4+R()*7+'s';g.append(e)}}));
 const NS='http://www.w3.org/2000/svg',add=(p,n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
@@ -148,7 +149,7 @@ root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(moved){moved=fal
 G.addEventListener('dragstart',e=>e.preventDefault());
 G.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();if(moved){moved=false;return}
  if(leaving)return;leaving=true;reveal();const to=a.getAttribute('href');G.classList.add(locked()?'up':'open');if(locked())G.style.transform='translateY(-101%)';
- setTimeout(()=>{finish();const l=document.createElement('a');l.href=document.querySelector(to)?to:'#events';l.id='welcome-link';l.hidden=true;document.body.append(l);l.click();l.remove()},calm?0:locked()?500:600)});
+ going=true;setTimeout(()=>{finish();go(document.getElementById(to.slice(1))?to:'#events')},calm?0:locked()?500:600)});
 addEventListener('keydown',esc);
 G.focus({preventScroll:true,focusVisible:false});
 // Next up: read from the event cards once the page has built them, so it never needs updating by hand

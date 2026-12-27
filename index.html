@@ -9,11 +9,10 @@
 </head>
 <body>
 <script>
-/* Welcome page: first visit only. Skipped for links to a section (#...) and for automated checks; ?welcome always shows it. */
-(function(){var d=document.documentElement,off=function(){d.classList.remove('welcome','welcome-wait')},seen=false,ask=/[?&]welcome\b/.test(location.search);
-try{seen=localStorage.getItem('introSeen')==='1'}catch(e){}
-if(!ask&&(seen||location.hash.length>1||navigator.webdriver))return;
-d.classList.add('welcome','welcome-wait');var s=document.createElement('script');s.src='welcome.js?v=1';s.onerror=off;document.head.appendChild(s);
+/* Welcome page: on every visit. Skipped only when coming back from another page of this site and for automated checks; ?welcome always shows it. */
+(function(){var d=document.documentElement,off=function(){d.classList.remove('welcome','welcome-wait')},ask=/[?&]welcome\b/.test(location.search),nav=(performance.getEntriesByType('navigation')[0]||{}).type;
+if(!ask&&(navigator.webdriver||(nav==='navigate'&&document.referrer.indexOf(location.origin+'/')===0)))return;
+d.classList.add('welcome','welcome-wait');var s=document.createElement('script');s.src='welcome.js?v=2';s.onerror=off;document.head.appendChild(s);
 setTimeout(function(){if(!document.getElementById('intro'))off()},4000)})();
 </script>
 <title>Leeds Singaporean Society</title>
@@ -473,7 +472,7 @@ html.fx .seen .sector b{animation:gp-name .85s cubic-bezier(.12,.9,.25,1) .12s f
 .join .seen .sector b{animation-name:gp-name-j}
 @keyframes gp-name-j{0%{opacity:.9;transform:translateX(70vw) skewX(-14deg);filter:blur(8px)}55%{opacity:.5;transform:translateX(-3vw) skewX(-4deg);filter:none}100%{opacity:.12;transform:none;filter:none}}
 @keyframes gp-streak{to{left:140px}}
-/* Welcome page on a first visit (welcome.js): the page stays covered and still until it is up */
+/* Welcome page (welcome.js): the page stays covered and still until it is up */
 html.welcome{overflow:hidden}html.welcome-wait body::before{content:"";position:fixed;inset:0;z-index:999;background:#fff}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
