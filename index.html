@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Security: the page can only run this site's own scripts and only talk to the services listed here. A new map, embed or outside service must be added to this line or the browser will block it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org https://leedssingsoc.goatcounter.com; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob: https://leedssingsoc.goatcounter.com https://tiles.openfreemap.org https://api.postcodes.io https://api.transitous.org https://routing.openstreetmap.de; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
