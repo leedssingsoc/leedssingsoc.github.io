@@ -8,15 +8,15 @@
   const text = (s, r) => ($(s, r)?.textContent || '').replace(/\s+/g, ' ').trim();
 
   /* ---- Toasts, with an optional Undo ---- */
-  let toastEl = null, toastT = 0;
+  let pile = [];   // newest first; older ones shrink and fade behind it (moves.css)
+  const restack = () => pile.forEach((t, i) => { t.classList.remove('b1', 'b2', 'b3'); if (i) t.classList.add('b' + Math.min(i, 3)); t.inert = i > 0; });
   function toast(msg, undo) {
-    if (toastEl) toastEl.remove(); clearTimeout(toastT);
-    const t = toastEl = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.append(msg);
+    const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.append(msg);
     if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { undo(); hide(); }; t.append(b); }
-    const hide = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 220); };
-    ($$('dialog[open]').pop() || document.body).append(t); void t.offsetWidth; t.classList.add('on'); toastT = setTimeout(hide, undo ? 6000 : 2600);
+    const hide = () => { t.classList.remove('on'); pile = pile.filter(x => x !== t); restack(); setTimeout(() => t.remove(), 340); };
+    ($$('dialog[open]').pop() || document.body).append(t); void t.offsetWidth; t.classList.add('on'); pile = [t, ...pile.filter(x => x.isConnected)]; restack(); pile.slice(3).forEach(x => x.hide()); t.hide = hide; setTimeout(hide, undo ? 6000 : 2600);
   }
-  $('#copy')?.addEventListener('click', () => toast('Email address copied'));
+  $('#copy')?.addEventListener('click', e => { const b = e.currentTarget; setTimeout(() => { if (/^Copied/.test(b.textContent)) toast('Email address copied'); }, 120); });   // only when it really was copied
   // Clearing the Singlish translator can be undone.
   document.addEventListener('click', e => {
     if (!e.target.closest || !e.target.closest('[data-sg="clear"]')) return; const box = $('.sg-in'), was = box && box.value; if (!was || !was.trim()) return;
@@ -181,7 +181,7 @@
   const ol = $('#join ol');
   if (ol) { const lis = $$('li', ol), bar = document.createElement('div'); bar.className = 'joinbar'; bar.innerHTML = '<span role="status"></span><i aria-hidden="true"></i>'; ol.before(bar); ol.classList.add('ticks');
     lis.forEach(li => { const l = document.createElement('label'), c = document.createElement('input'), s = document.createElement('span'); c.type = 'checkbox'; s.append(...li.childNodes); l.append(c, s); li.append(l); c.addEventListener('change', paint); });
-    function paint() { const n = $$('input:checked', ol).length; $('span', bar).textContent = ['3 quick steps', '1 of 3 done', '2 of 3, almost there', 'All done. See you soon!'][n]; bar.style.setProperty('--p', n / lis.length); } paint(); }
+    function paint() { const n = $$('input:checked', ol).length; $('span', bar).textContent = ['3 quick steps', '1 done, 2 to go', '2 done, just 1 to go', 'All done. See you soon!'][n]; bar.style.setProperty('--p', Math.max(.08, n / lis.length)); } paint(); }
 
   /* ---- Game sounds, made live in the browser. Off until someone turns them on. ---- */
   let ac = null, on = false; try { on = localStorage.getItem('sounds') === 'on'; } catch (e) {}

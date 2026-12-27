@@ -116,7 +116,7 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
     plane: 'M14 2.500c1.300 0 2 1.700 2 3.700v4.600l9 5.600v2.300l-9-2.800v5.300l2.600 2v1.800L14 24l-4.600 1v-1.800l2.600-2v-5.300l-9 2.800v-2.300l9-5.600V6.200c0-2 .7-3.700 2-3.700Z',
     boat: 'M5 15l9-3 9 3-2.500 7h-13ZM8 14V8h12v6M14 8V4M3 25c2 0 2-1.500 4-1.500S9.500 25 11.500 25s2-1.500 4-1.500S18 25 20 25s2-1.500 4-1.500', car: 'M4 19v-5l3-7h14l3 7v5ZM4 14h20M7 19v3m14-3v3M8 16.700h.1m11.800 0h.1' };
   MODE.coach = MODE.metro = MODE.tram = null; MODE.coach = MODE.bus; MODE.metro = MODE.tram = MODE.train;
-  const SPK = on => svg('M4 11v6h4l6 5V6l-6 5Z' + (on ? 'M18 10a5.500 5.500 0 0 1 0 8m3-11a10 10 0 0 1 0 14' : 'M19 11l6 6m0-6-6 6'));
+  const SPK = svg('M4 11v6h4l6 5V6l-6 5Z').replace('</svg>', '<path class="yes" pathLength="1" d="M18 10a5.500 5.500 0 0 1 0 8"/><path class="yes" pathLength="1" d="M21 7a10 10 0 0 1 0 14"/><path class="no" pathLength="1" d="M19 11l6 6"/><path class="no" pathLength="1" d="M25 11l-6 6"/></svg>');   // both icons drawn at once, moves.css swaps them
 
   /* The voice. Uses the device's own voice, slightly flattened so it sounds like a sat nav. On/off is remembered on this device only. */
   const synth = window.speechSynthesis, KEY = 'fly-voice'; let voiceOn = true; try { voiceOn = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
@@ -329,7 +329,7 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
         <a class="fly-g" href="${esc(to.maps)}" target="_blank" rel="noopener">Open in Google Maps</a>
         <p class="fly-priv">Your location goes to free map services just to work out the route. We don't see it or keep it. <a href="privacy.html#others" target="_blank">Which services?</a></p></div>`;
     $('.fly-x').addEventListener('click', () => dlg.close());
-    const vb = $('.fly-v'), paint = () => { vb.innerHTML = SPK(voiceOn) + (voiceOn ? 'Voice on' : 'Voice off'); vb.setAttribute('aria-pressed', voiceOn); vb.setAttribute('aria-label', 'Voice directions'); }; paint(); vb.hidden = !synth; if (!synth) vb.style.display = 'none';
+    const vb = $('.fly-v'), paint = () => { if (!vb.firstChild) vb.innerHTML = SPK + '<span></span>'; vb.querySelector('span').textContent = voiceOn ? 'Voice on' : 'Voice off'; vb.setAttribute('aria-pressed', voiceOn); vb.setAttribute('aria-label', 'Voice directions'); }; paint(); vb.hidden = !synth; if (!synth) vb.style.display = 'none';
     vb.addEventListener('click', () => { voiceOn = !voiceOn; try { localStorage.setItem(KEY, voiceOn ? 'on' : 'off'); } catch (e) {} paint(); if (voiceOn) speak(vb.dataset.last || 'Voice on.'); else hush(); });
     if (!dlg.open) { dlg.showModal(); document.documentElement.classList.add('noscroll'); }
     count('fly-open');
@@ -407,11 +407,19 @@ dialog.fly::backdrop{background:rgba(8,20,23,.6);backdrop-filter:blur(3px)}
 
   /* Step 2: the ways to get there */
   const memo = new Map();
+  // What is really being looked up for this distance (same limits as options()), two lines at a time. Stops at the end, never loops.
+  function thinking(d, from, name) {
+    const gb = inGB(from), L = [`Measuring the way to ${name}`];
+    if (d < 9000) L.push('Working out the walk'); if (d > 700 && d < 2.5e6) L.push('Looking up bus and train times', 'Comparing departures'); if (gb && d > 30000 && d < 2.5e6) L.push('Checking coaches too');
+    if (gb && d > 700 && d < 8e5) L.push('Working out the drive or taxi'); if (d > (gb ? 3.5e5 : 2e5) || inMann(from)) L.push('Looking at flights'); L.push('Sorting the options');
+    return '<div class="fly-think" aria-hidden="true"><div>' + L.map(x => `<p>${esc(x)}…</p>`).join('') + '</div></div>';
+  }
+  function roll(box) { if (!box) return; const el = box.firstChild, n = el.children.length; let i = 0; const t = setInterval(() => { if (!box.isConnected || i + 2 >= n) return clearInterval(t); i = Math.min(i + 2, n - 2); el.style.translate = `0 ${-22 * i}px`; }, 1300); }
   async function compare(from, label, tag) {
     const id = ++run, to = ctx.to; count('fly-go-' + tag); $('.fly-go').inert = true; $('.fly-find').hidden = true;
     say(dist(from, ctx.end) > 6e5 ? 'Checking flights, trains and boats…' : 'Checking walking, buses, trains and taxis…');
     // Placeholder rows straight away, and the same trip asked again within 3 minutes comes from memory (kinder to the free timetable service).
-    const sk = $('.fly-opts'); sk.onclick = null; sk.innerHTML = '<div class="sk" style="height:22px;width:42%"></div>' + '<div class="sk" style="height:62px"></div>'.repeat(4); sk.setAttribute('aria-busy', 'true'); sk.hidden = false;
+    const sk = $('.fly-opts'); sk.onclick = null; sk.innerHTML = thinking(dist(from, ctx.end), from, to.name) + '<div class="sk" style="height:22px;width:42%"></div>' + '<div class="sk" style="height:62px"></div>'.repeat(4); sk.setAttribute('aria-busy', 'true'); sk.hidden = false; roll($('.fly-think', sk));
     const key = [from.map(x => x.toFixed(4)), ctx.end, label, later() ? when() : 'now'].join('|'), old = memo.get(key); let list;
     if (old && Date.now() - old.t < 18e4) { list = old.list; ctx.later = old.later; } else { list = await options(from, ctx.end, label, to.name); if (ctx && list.length) memo.set(key, { t: Date.now(), list, later: ctx.later }); }
     sk.removeAttribute('aria-busy'); await Promise.race([ctx.ready, wait(9000)]);

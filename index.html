@@ -560,7 +560,7 @@ html.noscroll{overflow:hidden}
   .nextbar.show{transform:none}
   .nextbar a{text-decoration:none;color:inherit}
   .nextbar .nb-ev{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:2px 6px}
-  .nextbar .nb-ev small{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#FFC72C}
+  .nextbar .nb-ev small{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#FFC72C}
   .nextbar .nb-ev b{font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nextbar .nb-ev span{font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
   .nextbar .nb-join{flex:none;display:grid;place-items:center;background:var(--red);color:#fff;font-weight:800;font-size:14px;border-radius:10px;padding:0 16px}
@@ -854,6 +854,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
 .sponsors .links a[aria-busy]{opacity:.55}
 </style>
 <link rel="stylesheet" href="polish.css?v=2">
+<link rel="stylesheet" href="moves.css?v=1">
 
 <a class="skiplink" href="#about">Skip to the main part</a>
 <nav class="nav" aria-label="Main">
@@ -868,7 +869,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
     </ul>
     <div style="display:flex;gap:8px">
       <a class="btn red sm join-top" href="#join">Join us</a>
-      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+      <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="mi" aria-hidden="true"><i></i><i></i><i></i></span><span class="ml">Menu</span></button>
     </div>
   </div>
 </nav>
@@ -1366,7 +1367,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   <section class="block" id="play">
     <div class="wrap">
       <div class="head">
-        <div><h2>Take a break lah.</h2></div>
+        <div><h2>Take a break <span class="hue">lah</span>.</h2></div>
         <p>Little games from home. Share your result and tag @leedssingsoc.</p>
       </div>
       <div class="playgrid">
@@ -1980,7 +1981,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   });
 
   const btn = document.getElementById('menu-btn'), menu = document.getElementById('menu');
-  const setMenu = open => { menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); btn.textContent = open ? 'Close' : 'Menu'; };
+  const setMenu = open => { menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); btn.querySelector('.ml').textContent = open ? 'Close' : 'Menu'; };
   btn.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
   menu.addEventListener('click', e => { if (e.target.tagName === 'A') setMenu(false); });
 
@@ -2837,7 +2838,7 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   const keyOf = li => { const i = $('img', li); return (i && i.getAttribute('src').match(/logo-([a-z]+)\./) || [])[1]; };
   const has3d = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
   let flyJs = null;
-  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=4'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
+  const loadFly = () => window.flyThere ? Promise.resolve() : flyJs || (flyJs = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'flythere.js?v=5'; s.onload = res; s.onerror = () => { flyJs = null; rej(); }; document.head.appendChild(s); }));
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('.sponsors .links a, .spmap .pop a'); if (!a || !/google\.com\/maps/.test(a.href) || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const li = a.closest('li') || $$(':scope > li', list).find(x => keyOf(x) === a.dataset.key), night = a.dataset.night && monstaNights()[+a.dataset.night], ll = night ? night.ll : li && GEO[keyOf(li)]; if (!ll || !has3d()) return;
@@ -2880,7 +2881,8 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
   }
 })();
 </script>
-<script src="polish.js?v=2"></script>
+<script src="polish.js?v=3"></script>
+<script src="moves.js?v=1"></script>
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/privacy.html*"},"eagerness":"moderate"}]}</script>
 <script data-goatcounter="https://leedssingsoc.goatcounter.com/count" async src="vendor/goatcounter-count.js"></script>
 
