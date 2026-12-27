@@ -1,10 +1,7 @@
-"""Quietly take an event off the website (e.g. a trip cancelled for low sign-ups), with no "cancelled" notice.
+"""Take an event card and its past-events row off the website. The poster file is left in place.
 
-Removes the event card (<article id="...">) and its "Already happened" row, so the event simply disappears:
-no sign-up button, no countdown, and it never shows up in the past list. Its poster file is left in place.
-
-Usage: python tools/remove_event.py york-xmas            (shows what it would remove)
-       python tools/remove_event.py york-xmas --apply    (removes it from index.html)
+Usage: python tools/remove_event.py my-event            (shows what it would remove)
+       python tools/remove_event.py my-event --apply    (removes it from index.html)
 """
 import re
 import sys

@@ -5,5 +5,5 @@ From the TikTok "Your AI website still looks AI-made?" setup. Copied from the au
 - `taste-skill/`, `taste-copywriting/` — Leonxlnx/taste-skill (MIT). Markdown guides only; the 120 MB of scripts and asset packs were left out.
 - `emil-design-eng/`, `review-animations/`, `improve-animations/`, `find-animation-opportunities/`, `fix-layout-shift/`, `animation-performance/` — emilkowalski/skills (MIT). Motion and polish.
 
-The site's CLAUDE.md house rules (colours, bright theme, subtle Singaporean touches, card layout) always win over these skills.
+The site's house rules (colours, bright theme, subtle Singaporean touches, card layout) always win over these skills.
 Jekyll skips dot-folders, so nothing here is published on the site.
