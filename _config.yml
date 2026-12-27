@@ -1,0 +1,2 @@
+# Working files that shouldn't open as pages on the website.
+exclude: [CLAUDE.md, README.md, tools, __pycache__]
