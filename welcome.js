@@ -159,7 +159,7 @@ const fill=()=>{
   const t=x.dataset.short||x.querySelector('h3')?.textContent.trim()||'',id='#'+(x.id||(x.id='event-'+x.dataset.until+'-'+t.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30))),cl=Date.parse(x.dataset.closes||''),cd=x.querySelector('[data-cd]')?.dataset.cd;
   if(x.hasAttribute('data-keep-open')){
    if(cl)return cl>now&&{t,id,d:day(new Date(cl)),k:0,w:'Applications close '+f(day(new Date(cl)),{weekday:'short',day:'numeric',month:'short'}).replace(',','')};
-   if(cd&&cd>today)return{t,id,d:cd,k:1,w:'Applications open in '+f(cd,{month:'long'}),soon:1};
+   if(cd&&cd>today)return{t,id,d:cd,k:1,w:'Applications open '+f(cd,{weekday:'short',day:'numeric',month:'short'}).replace(',',''),soon:1};
    return{t,id,d:cd||today,k:1,w:'Applications open',l:'Open now'}}
   const d=cd||x.dataset.until,dt=[...x.querySelectorAll('dt')].find(q=>/^when/i.test(q.textContent));return{t,id,d,k:0,w:dt?.nextElementSibling?.textContent.trim().replace(/ 20\d\d\b/,'')||f(d,{weekday:'long',day:'numeric',month:'long'})}
  }).filter(Boolean).sort((a,b)=>a.k-b.k||(a.d<b.d?-1:a.d>b.d?1:0));

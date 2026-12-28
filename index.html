@@ -12,7 +12,7 @@
 /* Welcome page: on every visit. Skipped only when coming back from another page of this site and for automated checks; ?welcome always shows it. */
 (function(){var d=document.documentElement,off=function(){d.classList.remove('welcome','welcome-wait')},ask=/[?&]welcome\b/.test(location.search),nav=(performance.getEntriesByType('navigation')[0]||{}).type;
 if(!ask&&(navigator.webdriver||(nav==='navigate'&&document.referrer.indexOf(location.origin+'/')===0)))return;
-d.classList.add('welcome','welcome-wait');var s=document.createElement('script');s.src='welcome.js?v=2';s.onerror=off;document.head.appendChild(s);
+d.classList.add('welcome','welcome-wait');var s=document.createElement('script');s.src='welcome.js?v=3';s.onerror=off;document.head.appendChild(s);
 setTimeout(function(){if(!document.getElementById('intro'))off()},4000)})();
 </script>
 <title>Leeds Singaporean Society</title>
@@ -1162,18 +1162,18 @@ html.growing::view-transition-old(root),html.growing::view-transition-new(root){
         <article class="card feature" id="ntu-map" data-short="NTU Management Associate" data-until="2027-02-28" data-keep-open>
           <img src="gallery-ntu-group.jpg" alt="Members with the NTU Management Associate Programme team on campus" width="900" height="675" loading="lazy">
           <div class="fbody">
-            <div class="chips"><span class="chip hot">Opens Jan 2027</span><span class="chip" data-cd="2027-01-01" data-done="Applications open">Singapore</span></div>
+            <div class="chips"><span class="chip hot">4 Jan to 28 Feb</span><span class="chip" data-cd="2027-01-04" data-done="Applications open">Singapore</span></div>
             <h3 class="ftitle">NTU Management Associate Programme: applications open</h3>
-            <p>Thinking about a career back home? NTU's Management Associate Programme is a 2-year graduate programme in university management in Singapore. Its team visited us on 2 November, and applications open in January 2027.</p>
+            <p>Thinking about a career back home? NTU's Management Associate Programme is a 2-year graduate programme in university management in Singapore. Its team visited us on 2 November and applications run from 4 January to 28 February 2027.</p>
             <dl class="facts">
-              <div><dt>Opens</dt><dd>January 2027</dd></div>
+              <div><dt>Apply</dt><dd>Mon 4 January to Sun 28 February 2027</dd></div>
               <div><dt>Who</dt><dd>A degree in any discipline and less than 3 years' work experience</dd></div>
               <div><dt>What</dt><dd>Two 9-month rotations across NTU, then a 6-month attachment at a partner company</dd></div>
             </dl>
             <div class="ctas-left">
               <a class="btn red" href="https://forms.cloud.microsoft/pages/responsepage.aspx?id=SJPOFSq-K0aPwOF2WpsgSuf2I9zLXrhDjxrAHT-DsTdUMFZSUTRDWVdLU01JTVhER0RTODEwNzRFWi4u&amp;origin=lprLink&amp;route=shorturl" target="_blank" rel="noopener">Register your interest</a>
               <a class="btn line" href="https://www.ntu.edu.sg/about-us/build-a-career-at-ntu/map" target="_blank" rel="noopener">Programme website</a>
-              <span class="tiny">Register now and NTU's team will contact you when applications open.</span>
+              <span class="tiny">Register now and NTU's team will contact you when applications open. We'll add the application link here once NTU shares it.</span>
             </div>
           </div>
         </article>
